@@ -1,0 +1,17 @@
+{
+  "name": "storyforge-server",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "node index.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.1",
+    "supertest": "^7.0.0"
+  }
+}
