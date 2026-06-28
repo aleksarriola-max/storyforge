@@ -6,7 +6,7 @@
 
 **Architecture:** npm-workspaces monorepo with two packages, `server/` (Express REST API, better-sqlite3 provenance store, mocked Granite service behind the same interface the real `@ibm-cloud/watsonx-ai` wrapper will use) and `client/` (Vite + React + Tailwind + Zustand, talking to the API through a thin `apiClient`). Every AI generation call writes a provenance event; the ledger and human-contribution percentage are computed from real stored data, not hardcoded demo numbers like the standalone prototype.
 
-**Tech Stack:** Node.js (ESM) + Express 4 + better-sqlite3 + Vitest + Supertest on the server; Vite + React 18 + Zustand + Tailwind CSS + Vitest + Testing Library on the client.
+**Tech Stack:** Node.js (ESM) + Express 4 + `node:sqlite` (built-in, no native dependency) + Vitest + Supertest on the server; Vite + React 18 + Zustand + Tailwind CSS + Vitest + Testing Library on the client.
 
 ## Global Constraints
 
@@ -155,8 +155,7 @@ git commit -m "chore: scaffold npm workspaces root"
     "test": "vitest run"
   },
   "dependencies": {
-    "express": "^4.19.2",
-    "better-sqlite3": "^11.3.0"
+    "express": "^4.19.2"
   },
   "devDependencies": {
     "vitest": "^2.1.1",
@@ -164,6 +163,8 @@ git commit -m "chore: scaffold npm workspaces root"
   }
 }
 ```
+
+Note: SQLite access uses Node's built-in `node:sqlite` module (Task 3) — no `better-sqlite3` native dependency, no native build step, nothing to add here for it.
 
 - [ ] **Step 2: Install dependencies**
 
@@ -243,7 +244,7 @@ git commit -m "feat(server): scaffold Express app with health check"
 - Test: `server/test/db.test.js`
 
 **Interfaces:**
-- Produces: `createDb(path = ':memory:')` from `server/db/db.js`, returning a ready-to-query `better-sqlite3` `Database` instance with `provenance_events` and `projects` tables already created.
+- Produces: `createDb(path = ':memory:')` from `server/db/db.js`, returning a ready-to-query `node:sqlite` `DatabaseSync` instance with `provenance_events` and `projects` tables already created. `DatabaseSync` exposes the same `.exec(sql)` / `.prepare(sql)` / `.run(params)` / `.all(params)` / `.get(params)` shape used throughout this plan, including named `@param` binding — no native dependency, ships with Node.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -307,20 +308,28 @@ Note: this is a deliberate simplification of the `before_hash`/`after_hash`/`dif
 - [ ] **Step 4: Write `server/db/db.js`**
 
 ```js
-import Database from 'better-sqlite3';
+import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
+// Vite/Vitest's resolver strips the `node:` prefix on a plain
+// `import { DatabaseSync } from 'node:sqlite'` and fails to resolve the
+// bare specifier "sqlite". createRequire bypasses Vite's resolution
+// entirely for this one built-in.
+const require = createRequire(import.meta.url);
+const { DatabaseSync } = require('node:sqlite');
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export function createDb(path = ':memory:') {
-  const db = new Database(path);
+  const db = new DatabaseSync(path);
   const schema = readFileSync(join(__dirname, 'schema.sql'), 'utf-8');
   db.exec(schema);
   return db;
 }
 ```
+
+Note: `node:sqlite` is a Node.js built-in (stable as of the Node version this project targets) — no package to install, no native build toolchain required. Rows it returns are plain enough to spread (`{ ...row }`), `JSON.stringify`, and access by property exactly like `better-sqlite3` rows.
 
 - [ ] **Step 5: Run test to verify it passes**
 
@@ -343,7 +352,7 @@ git commit -m "feat(server): add SQLite provenance schema and db factory"
 - Test: `server/test/provenanceService.test.js`
 
 **Interfaces:**
-- Consumes: a `better-sqlite3` `Database` from `createDb()` (Task 3).
+- Consumes: a `node:sqlite` `DatabaseSync` from `createDb()` (Task 3).
 - Produces: `createProvenanceService(db)` returning `{ addEvent({ projectId, actorType, actorId, action, component, metadata }), getEvents(projectId), computeHumanContributionPct(projectId) }`. `addEvent` returns the stored event object with `metadata` as a parsed object (not a JSON string). `getEvents` returns events ordered by insertion order. Later tasks (routes) call these three functions directly.
 
 - [ ] **Step 1: Write the failing tests**
@@ -569,7 +578,7 @@ git commit -m "feat(server): add mocked watsonxService.generateBrief"
 
 **Interfaces:**
 - Consumes: `watsonxService.generateBrief` (Task 5), `provenanceService.addEvent` (Task 4), `createDb` (Task 3).
-- Produces: `createApp({ db } = {})` — now accepts an optional `db` (a `better-sqlite3` instance) so tests can inject `createDb(':memory:')`; when omitted, defaults to a fresh in-memory db. Mounts `POST /api/brief/generate`.
+- Produces: `createApp({ db } = {})` — now accepts an optional `db` (a `node:sqlite` `DatabaseSync` instance) so tests can inject `createDb(':memory:')`; when omitted, defaults to a fresh in-memory db. Mounts `POST /api/brief/generate`.
 
 - [ ] **Step 1: Write the failing tests**
 
