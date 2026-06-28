@@ -1,0 +1,32 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { generateBrief, getProvenance } from './apiClient.js';
+
+describe('apiClient', () => {
+  beforeEach(() => {
+    global.fetch = vi.fn();
+  });
+
+  it('generateBrief resolves with brief and event on success', async () => {
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ brief: { title: 'X' }, event: { id: 'e1' } }),
+    });
+    const result = await generateBrief({ projectId: 'p1', roughIdea: 'idea' });
+    expect(result.brief.title).toBe('X');
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/brief/generate',
+      expect.objectContaining({ method: 'POST' })
+    );
+  });
+
+  it('generateBrief throws with the server error message on failure', async () => {
+    global.fetch.mockResolvedValue({ ok: false, json: async () => ({ error: 'roughIdea is required' }) });
+    await expect(generateBrief({ projectId: 'p1', roughIdea: '' })).rejects.toThrow('roughIdea is required');
+  });
+
+  it('getProvenance resolves with events and humanContributionPct', async () => {
+    global.fetch.mockResolvedValue({ ok: true, json: async () => ({ events: [], humanContributionPct: 0 }) });
+    const result = await getProvenance('p1');
+    expect(result.humanContributionPct).toBe(0);
+  });
+});

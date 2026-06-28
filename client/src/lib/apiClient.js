@@ -1,0 +1,19 @@
+const BASE = '/api';
+
+export async function generateBrief({ projectId, roughIdea, medium, client }) {
+  const res = await fetch(`${BASE}/brief/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ projectId, roughIdea, medium, client }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'Failed to generate brief');
+  return json;
+}
+
+export async function getProvenance(projectId) {
+  const res = await fetch(`${BASE}/provenance/${projectId}`);
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'Failed to load provenance');
+  return json;
+}
