@@ -28,5 +28,10 @@ npm test
   watsonx.ai credentials means replacing this one file's implementation
   while keeping its `generateBrief(roughIdea, context)` signature —
   no caller changes needed.
-- See `ARCHITECTURE.md`, `INTEGRATIONS.md`, and `ARCHITECTURE_DECISIONS.md`
-  for the full target architecture this slice is built toward.
+- This repo is a real (non-mocked-UI) vertical slice of a larger target
+  architecture (full Granite Guardian/Perplexity/C2PA integration,
+  LangChain pipeline orchestration, ChromaDB team memory, etc.) that was
+  designed in an earlier planning session but whose design docs
+  (`ARCHITECTURE.md`, `INTEGRATIONS.md`, `ARCHITECTURE_DECISIONS.md`, and
+  others) have not been copied into this repo yet — ask if you want them
+  added.
