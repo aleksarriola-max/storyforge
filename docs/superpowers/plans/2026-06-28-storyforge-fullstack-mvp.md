@@ -4,7 +4,7 @@
 
 **Goal:** Stand up a real (non-prototype) StoryForge vertical slice — Express + SQLite backend with a mocked IBM watsonx.ai service, wired to a real React + Zustand frontend — covering Home, Brief Builder, and the Provenance Ledger end-to-end.
 
-**Architecture:** npm-workspaces monorepo with two packages, `server/` (Express REST API, better-sqlite3 provenance store, mocked Granite service behind the same interface the real `@ibm-cloud/watsonx-ai` wrapper will use) and `client/` (Vite + React + Tailwind + Zustand, talking to the API through a thin `apiClient`). Every AI generation call writes a provenance event; the ledger and human-contribution percentage are computed from real stored data, not hardcoded demo numbers like the standalone prototype.
+**Architecture:** npm-workspaces monorepo with two packages, `server/` (Express REST API, `node:sqlite` provenance store — Node's built-in module, no native dependency, mocked Granite service behind the same interface the real `@ibm-cloud/watsonx-ai` wrapper will use) and `client/` (Vite + React + Tailwind + Zustand, talking to the API through a thin `apiClient`). Every AI generation call writes a provenance event; the ledger and human-contribution percentage are computed from real stored data, not hardcoded demo numbers like the standalone prototype.
 
 **Tech Stack:** Node.js (ESM) + Express 4 + `node:sqlite` (built-in, no native dependency) + Vitest + Supertest on the server; Vite + React 18 + Zustand + Tailwind CSS + Vitest + Testing Library on the client.
 
