@@ -103,6 +103,25 @@ describe('provenanceService', () => {
     expect(result.brokenAt).toBe(last.id);
   });
 
+  it('verifyChain detects reordered events via broken linkage', () => {
+    const first = service.addEvent({ projectId: 'reorder', actorType: 'human', action: 'a' });
+    const second = service.addEvent({ projectId: 'reorder', actorType: 'ai', action: 'b' });
+    // Swap the two events' seq so getEvents (ordered by seq) returns them
+    // reversed. The now-first row's prevHash no longer matches the expected
+    // genesis (null), so linkage fails. seq is the PK, so park one row at an
+    // unused value first to avoid a transient UNIQUE collision.
+    const seqs = db
+      .prepare('SELECT id, seq FROM provenance_events WHERE project_id = ? ORDER BY seq ASC')
+      .all('reorder');
+    const setSeq = db.prepare('UPDATE provenance_events SET seq = ? WHERE id = ?');
+    setSeq.run(-1, first.id);
+    setSeq.run(seqs[0].seq, second.id);
+    setSeq.run(seqs[1].seq, first.id);
+    const result = service.verifyChain('reorder');
+    expect(result.valid).toBe(false);
+    expect(result.brokenAt).toBeTypeOf('string');
+  });
+
   it('round-trips metadata as a parsed object', () => {
     const event = service.addEvent({
       projectId: 'p3',
