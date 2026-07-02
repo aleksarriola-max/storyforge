@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { computeEntryHash } from './hashChain.js';
+import { computeEntryHash, walkChain } from './hashChain.js';
 
 export function createProvenanceService(db) {
   const insertStmt = db.prepare(`
@@ -73,18 +73,7 @@ export function createProvenanceService(db) {
   // stored entry_hash (content integrity) and points at the prior event's
   // stored entry_hash (linkage). The first failure's event id is brokenAt.
   function verifyChain(projectId) {
-    const events = getEvents(projectId);
-    let expectedPrev = null;
-    for (const event of events) {
-      if (event.prevHash !== expectedPrev) {
-        return { valid: false, length: events.length, brokenAt: event.id };
-      }
-      if (computeEntryHash(event, event.prevHash) !== event.entryHash) {
-        return { valid: false, length: events.length, brokenAt: event.id };
-      }
-      expectedPrev = event.entryHash;
-    }
-    return { valid: true, length: events.length, brokenAt: null };
+    return walkChain(getEvents(projectId));
   }
 
   return { addEvent, getEvents, humanContributionPct, computeHumanContributionPct, verifyChain };

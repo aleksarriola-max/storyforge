@@ -39,3 +39,21 @@ export function computeEntryHash(event, prevHash) {
   const input = (prevHash ?? '') + '\n' + canonicalize(event);
   return createHash('sha256').update(input).digest('hex');
 }
+
+// Walk an ordered event array, checking each event both hashes to its stored
+// entryHash (content integrity) and links to the prior event's entryHash
+// (chain linkage). Pure: shared by provenanceService.verifyChain (server) and
+// verifyCertificate (offline third-party). Returns the first failing event id.
+export function walkChain(events) {
+  let expectedPrev = null;
+  for (const event of events) {
+    if (event.prevHash !== expectedPrev) {
+      return { valid: false, length: events.length, brokenAt: event.id };
+    }
+    if (computeEntryHash(event, event.prevHash) !== event.entryHash) {
+      return { valid: false, length: events.length, brokenAt: event.id };
+    }
+    expectedPrev = event.entryHash;
+  }
+  return { valid: true, length: events.length, brokenAt: null };
+}
