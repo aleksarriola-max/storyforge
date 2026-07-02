@@ -73,6 +73,36 @@ describe('provenanceService', () => {
     expect(bFirst.prevHash).toBe(null);
   });
 
+  it('verifyChain returns valid for an untampered chain', () => {
+    service.addEvent({ projectId: 'ok', actorType: 'human', action: 'a' });
+    service.addEvent({ projectId: 'ok', actorType: 'ai', action: 'b' });
+    expect(service.verifyChain('ok')).toEqual({ valid: true, length: 2, brokenAt: null });
+  });
+
+  it('verifyChain treats an empty project as valid', () => {
+    expect(service.verifyChain('none')).toEqual({ valid: true, length: 0, brokenAt: null });
+  });
+
+  it('verifyChain detects a mutated event', () => {
+    const target = service.addEvent({ projectId: 'mut', actorType: 'human', action: 'a' });
+    service.addEvent({ projectId: 'mut', actorType: 'ai', action: 'b' });
+    // Tamper directly in the DB: flip actor_type to another allowed value.
+    db.prepare("UPDATE provenance_events SET actor_type = 'ai' WHERE id = ?").run(target.id);
+    const result = service.verifyChain('mut');
+    expect(result.valid).toBe(false);
+    expect(result.brokenAt).toBe(target.id);
+  });
+
+  it('verifyChain detects a deleted event via broken linkage', () => {
+    service.addEvent({ projectId: 'del', actorType: 'human', action: 'a' });
+    const mid = service.addEvent({ projectId: 'del', actorType: 'ai', action: 'b' });
+    const last = service.addEvent({ projectId: 'del', actorType: 'human', action: 'c' });
+    db.prepare('DELETE FROM provenance_events WHERE id = ?').run(mid.id);
+    const result = service.verifyChain('del');
+    expect(result.valid).toBe(false);
+    expect(result.brokenAt).toBe(last.id);
+  });
+
   it('round-trips metadata as a parsed object', () => {
     const event = service.addEvent({
       projectId: 'p3',
