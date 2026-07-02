@@ -11,6 +11,10 @@ export function createProvenanceRouter({ provenanceService }) {
     res.status(200).json({ events, humanContributionPct });
   });
 
+  router.get('/:projectId/verify', (req, res) => {
+    res.status(200).json(provenanceService.verifyChain(req.params.projectId));
+  });
+
   router.post('/:projectId', (req, res) => {
     const { actorType, actorId, action, component, metadata } = req.body || {};
     if (!VALID_ACTOR_TYPES.includes(actorType)) {
