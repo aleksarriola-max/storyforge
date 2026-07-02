@@ -15,9 +15,9 @@ describe('createDb', () => {
   it('allows inserting and reading a provenance event row', () => {
     const db = createDb(':memory:');
     db.prepare(
-      `INSERT INTO provenance_events (id, project_id, timestamp, actor_type, action)
-       VALUES (?, ?, ?, ?, ?)`
-    ).run('evt-1', 'proj-1', new Date().toISOString(), 'human', 'create');
+      `INSERT INTO provenance_events (id, project_id, timestamp, actor_type, action, entry_hash)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).run('evt-1', 'proj-1', new Date().toISOString(), 'human', 'create', 'deadbeef');
     const row = db.prepare('SELECT * FROM provenance_events WHERE id = ?').get('evt-1');
     expect(row.project_id).toBe('proj-1');
   });

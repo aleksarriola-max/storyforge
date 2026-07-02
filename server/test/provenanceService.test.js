@@ -50,6 +50,29 @@ describe('provenanceService', () => {
     expect(service.humanContributionPct([])).toBe(0);
   });
 
+  it('chains events: first event has null prevHash, next links to it', () => {
+    const first = service.addEvent({ projectId: 'chain', actorType: 'human', action: 'a' });
+    const second = service.addEvent({ projectId: 'chain', actorType: 'ai', action: 'b' });
+    expect(first.prevHash).toBe(null);
+    expect(first.entryHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(second.prevHash).toBe(first.entryHash);
+  });
+
+  it('getEvents returns the stored prevHash/entryHash for each event', () => {
+    const first = service.addEvent({ projectId: 'chain2', actorType: 'human', action: 'a' });
+    const second = service.addEvent({ projectId: 'chain2', actorType: 'ai', action: 'b' });
+    const [g1, g2] = service.getEvents('chain2');
+    expect(g1.entryHash).toBe(first.entryHash);
+    expect(g2.prevHash).toBe(first.entryHash);
+    expect(g2.entryHash).toBe(second.entryHash);
+  });
+
+  it('starts an independent chain per project', () => {
+    service.addEvent({ projectId: 'proj-a', actorType: 'human', action: 'a' });
+    const bFirst = service.addEvent({ projectId: 'proj-b', actorType: 'human', action: 'a' });
+    expect(bFirst.prevHash).toBe(null);
+  });
+
   it('round-trips metadata as a parsed object', () => {
     const event = service.addEvent({
       projectId: 'p3',

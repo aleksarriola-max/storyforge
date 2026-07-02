@@ -1,14 +1,26 @@
 import { randomUUID } from 'node:crypto';
+import { computeEntryHash } from './hashChain.js';
 
 export function createProvenanceService(db) {
   const insertStmt = db.prepare(`
-    INSERT INTO provenance_events (id, project_id, timestamp, actor_type, actor_id, action, component, metadata)
-    VALUES (@id, @projectId, @timestamp, @actorType, @actorId, @action, @component, @metadata)
+    INSERT INTO provenance_events
+      (id, project_id, timestamp, actor_type, actor_id, action, component, metadata, prev_hash, entry_hash)
+    VALUES
+      (@id, @projectId, @timestamp, @actorType, @actorId, @action, @component, @metadata, @prevHash, @entryHash)
+  `);
+
+  const headStmt = db.prepare(`
+    SELECT entry_hash AS entryHash
+    FROM provenance_events
+    WHERE project_id = ?
+    ORDER BY seq DESC
+    LIMIT 1
   `);
 
   const selectStmt = db.prepare(`
     SELECT id, project_id as projectId, timestamp, actor_type as actorType,
-           actor_id as actorId, action, component, metadata
+           actor_id as actorId, action, component, metadata,
+           prev_hash as prevHash, entry_hash as entryHash
     FROM provenance_events
     WHERE project_id = ?
     ORDER BY seq ASC
@@ -25,8 +37,16 @@ export function createProvenanceService(db) {
       component,
       metadata,
     };
-    insertStmt.run({ ...event, metadata: JSON.stringify(metadata) });
-    return event;
+    // Read the project's current chain head, then link this event to it.
+    // Node is single-threaded and node:sqlite's DatabaseSync is synchronous, so
+    // this read-then-insert cannot interleave with another addEvent call in
+    // this single-process server. A multi-writer deployment would need a
+    // transaction or a serialized writer.
+    const head = headStmt.get(projectId);
+    const prevHash = head ? head.entryHash : null;
+    const entryHash = computeEntryHash(event, prevHash);
+    insertStmt.run({ ...event, metadata: JSON.stringify(metadata), prevHash, entryHash });
+    return { ...event, prevHash, entryHash };
   }
 
   function getEvents(projectId) {

@@ -7,7 +7,9 @@ CREATE TABLE IF NOT EXISTS provenance_events (
   actor_id    TEXT,
   action      TEXT NOT NULL,
   component   TEXT,
-  metadata    TEXT
+  metadata    TEXT,
+  prev_hash   TEXT,
+  entry_hash  TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS projects (
