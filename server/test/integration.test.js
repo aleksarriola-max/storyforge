@@ -1,0 +1,43 @@
+import { describe, it, expect } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../app.js';
+import { createDb } from '../db/db.js';
+
+// End-to-end across BOTH routes on one shared app+db. Each route is unit-tested
+// in isolation elsewhere; this guards the contract between them — that an event
+// written by the brief route is readable, correctly shaped, and counted by the
+// provenance route.
+describe('brief generation → provenance ledger (cross-route)', () => {
+  it('persists the ai generation event so the provenance route can read it back', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    const projectId = 'proj-integration';
+
+    const gen = await request(app)
+      .post('/api/brief/generate')
+      .send({ projectId, roughIdea: 'A campaign about honest gear', client: 'Meridian' });
+    expect(gen.status).toBe(200);
+
+    const prov = await request(app).get(`/api/provenance/${projectId}`);
+    expect(prov.status).toBe(200);
+    expect(prov.body.events).toHaveLength(1);
+    expect(prov.body.events[0].actorType).toBe('ai');
+    expect(prov.body.events[0].component).toBe('brief');
+    expect(prov.body.events[0].metadata.model).toBe('ibm/granite-13b-instruct-v2');
+    // one ai event, no human events → 0% human contribution
+    expect(prov.body.humanContributionPct).toBe(0);
+  });
+
+  it('reflects a mixed human/ai ledger in the human-contribution percentage', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    const projectId = 'proj-mixed';
+
+    await request(app).post('/api/brief/generate').send({ projectId, roughIdea: 'idea' });
+    await request(app)
+      .post(`/api/provenance/${projectId}`)
+      .send({ actorType: 'human', action: 'edit', component: 'brief' });
+
+    const prov = await request(app).get(`/api/provenance/${projectId}`);
+    expect(prov.body.events).toHaveLength(2);
+    expect(prov.body.humanContributionPct).toBe(50); // 1 human of 2
+  });
+});

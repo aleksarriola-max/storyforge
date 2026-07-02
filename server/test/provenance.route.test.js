@@ -17,6 +17,13 @@ describe('provenance routes', () => {
     expect(res.status).toBe(400);
   });
 
+  it('POST rejects a valid actorType with a missing action', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    const res = await request(app).post('/api/provenance/p1').send({ actorType: 'human' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/action/);
+  });
+
   it('POST then GET reflects the logged event and contribution pct', async () => {
     const app = createApp({ db: createDb(':memory:') });
     await request(app)

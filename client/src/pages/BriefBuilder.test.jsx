@@ -38,4 +38,26 @@ describe('BriefBuilder', () => {
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('roughIdea is required'));
   });
+
+  it('shows a disabled loading state while generation is in flight', async () => {
+    let resolvePending;
+    generateBrief.mockReturnValue(
+      new Promise((resolve) => {
+        resolvePending = resolve;
+      })
+    );
+
+    render(<BriefBuilder />);
+    fireEvent.change(screen.getByTestId('rough-idea'), { target: { value: 'idea' } });
+    fireEvent.click(screen.getByText('Generate with Granite'));
+
+    // While the promise is unresolved, the button flips to the loading label
+    // and is disabled to prevent double submits.
+    await waitFor(() => expect(screen.getByText('Generating…')).toBeInTheDocument());
+    expect(screen.getByText('Generating…')).toBeDisabled();
+
+    // Resolve so the component settles back to its idle label.
+    resolvePending({ brief: { title: 'T', audience: 'A' }, event: {} });
+    await waitFor(() => expect(screen.getByText('Generate with Granite')).toBeInTheDocument());
+  });
 });
