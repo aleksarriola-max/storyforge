@@ -7,7 +7,7 @@ export function createProvenanceRouter({ provenanceService }) {
 
   router.get('/:projectId', (req, res) => {
     const events = provenanceService.getEvents(req.params.projectId);
-    const humanContributionPct = provenanceService.computeHumanContributionPct(req.params.projectId);
+    const humanContributionPct = provenanceService.humanContributionPct(events);
     res.status(200).json({ events, humanContributionPct });
   });
 

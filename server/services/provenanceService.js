@@ -36,12 +36,18 @@ export function createProvenanceService(db) {
     }));
   }
 
-  function computeHumanContributionPct(projectId) {
-    const events = getEvents(projectId);
+  // Pure: percentage of human-authored events in an already-fetched array.
+  // Callers that already hold the events (e.g. the GET route) use this to
+  // avoid re-reading the ledger.
+  function humanContributionPct(events) {
     if (events.length === 0) return 0;
     const humanCount = events.filter((e) => e.actorType === 'human').length;
     return Math.round((humanCount / events.length) * 100);
   }
 
-  return { addEvent, getEvents, computeHumanContributionPct };
+  function computeHumanContributionPct(projectId) {
+    return humanContributionPct(getEvents(projectId));
+  }
+
+  return { addEvent, getEvents, humanContributionPct, computeHumanContributionPct };
 }

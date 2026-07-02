@@ -36,6 +36,20 @@ describe('provenanceService', () => {
     expect(service.computeHumanContributionPct('p2')).toBe(50);
   });
 
+  it('humanContributionPct computes the percentage from a given events array', () => {
+    const pct = service.humanContributionPct([
+      { actorType: 'human' },
+      { actorType: 'human' },
+      { actorType: 'ai' },
+      { actorType: 'system' },
+    ]);
+    expect(pct).toBe(50);
+  });
+
+  it('humanContributionPct returns 0 for an empty array', () => {
+    expect(service.humanContributionPct([])).toBe(0);
+  });
+
   it('round-trips metadata as a parsed object', () => {
     const event = service.addEvent({
       projectId: 'p3',

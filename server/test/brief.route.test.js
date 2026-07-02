@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import express from 'express';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import { createDb } from '../db/db.js';
+import { createBriefRouter } from '../routes/brief.js';
 
 describe('POST /api/brief/generate', () => {
   it('returns 400 when projectId is missing', async () => {
@@ -31,5 +33,72 @@ describe('POST /api/brief/generate', () => {
     expect(res.body.brief.medium).toBe('Brand Campaign');
     expect(res.body.event.actorType).toBe('ai');
     expect(res.body.event.component).toBe('brief');
+  });
+});
+
+// Router-level tests with injected services, to exercise failure paths that
+// the real (always-succeeding) mocked watsonxService can't produce.
+describe('brief router error mapping', () => {
+  const okBrief = {
+    title: 't',
+    _meta: { model: 'ibm/granite-13b-instruct-v2', temperature: 0.6, tokens: 200 },
+  };
+
+  function makeApp({ watsonxService, provenanceService } = {}) {
+    const app = express();
+    app.use(express.json());
+    app.use(
+      '/api/brief',
+      createBriefRouter({
+        watsonxService: watsonxService || { generateBrief: async () => okBrief },
+        provenanceService: provenanceService || { addEvent: () => ({ id: 'e1' }) },
+      })
+    );
+    return app;
+  }
+
+  it('returns 502 when the generation service throws (upstream failure)', async () => {
+    const app = makeApp({
+      watsonxService: {
+        generateBrief: async () => {
+          throw new Error('watsonx request timed out');
+        },
+      },
+    });
+    const res = await request(app)
+      .post('/api/brief/generate')
+      .send({ projectId: 'p1', roughIdea: 'a real idea' });
+    expect(res.status).toBe(502);
+    expect(res.body.error).toMatch(/timed out/);
+  });
+
+  it('returns 500 when provenance logging fails after a successful generation', async () => {
+    const app = makeApp({
+      provenanceService: {
+        addEvent: () => {
+          throw new Error('database is locked');
+        },
+      },
+    });
+    const res = await request(app)
+      .post('/api/brief/generate')
+      .send({ projectId: 'p1', roughIdea: 'a real idea' });
+    expect(res.status).toBe(500);
+    expect(res.body.error).toMatch(/locked/);
+  });
+
+  it('still returns 400 (not 502) for a missing roughIdea, without calling the service', async () => {
+    let called = false;
+    const app = makeApp({
+      watsonxService: {
+        generateBrief: async () => {
+          called = true;
+          return okBrief;
+        },
+      },
+    });
+    const res = await request(app).post('/api/brief/generate').send({ projectId: 'p1' });
+    expect(res.status).toBe(400);
+    expect(called).toBe(false);
   });
 });
