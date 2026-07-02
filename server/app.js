@@ -16,5 +16,20 @@ export function createApp({ db } = {}) {
   app.use('/api/brief', createBriefRouter({ watsonxService, provenanceService }));
   app.use('/api/provenance', createProvenanceRouter({ provenanceService }));
 
+  // Unmatched routes: JSON 404 instead of Express's default HTML page.
+  app.use((req, res) => {
+    res.status(404).json({ error: `Not found: ${req.method} ${req.path}` });
+  });
+
+  // Central error handler: any error thrown by middleware/routes (including
+  // body-parser JSON errors) becomes a JSON response. Honor an error's own
+  // status if it set one (e.g. 400 for malformed JSON), else 500.
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    res.status(err.status || err.statusCode || 500).json({
+      error: err.message || 'Internal server error',
+    });
+  });
+
   return app;
 }
