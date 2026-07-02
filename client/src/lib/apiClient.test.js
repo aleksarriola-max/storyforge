@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { generateBrief, getProvenance, verifyProvenance } from './apiClient.js';
+import { generateBrief, getProvenance, verifyProvenance, getCertificate } from './apiClient.js';
 
 describe('apiClient', () => {
   beforeEach(() => {
@@ -38,5 +38,12 @@ describe('apiClient', () => {
     const result = await verifyProvenance('p1');
     expect(result).toEqual({ valid: true, length: 2, brokenAt: null });
     expect(global.fetch).toHaveBeenCalledWith('/api/provenance/p1/verify');
+  });
+
+  it('getCertificate GETs the certificate endpoint and resolves the JSON', async () => {
+    global.fetch.mockResolvedValue({ ok: true, json: async () => ({ projectId: 'p1', events: [] }) });
+    const result = await getCertificate('p1');
+    expect(result.projectId).toBe('p1');
+    expect(global.fetch).toHaveBeenCalledWith('/api/provenance/p1/certificate');
   });
 });

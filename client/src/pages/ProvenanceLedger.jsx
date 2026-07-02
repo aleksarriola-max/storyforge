@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getProvenance, verifyProvenance } from '../lib/apiClient.js';
+import { getProvenance, verifyProvenance, getCertificate } from '../lib/apiClient.js';
 import { useProjectStore } from '../store/projectStore.js';
 import { useProvenanceStore } from '../store/provenanceStore.js';
 
@@ -20,20 +20,45 @@ export default function ProvenanceLedger() {
       .catch(() => {});
   }, [activeProject.id, setProvenance]);
 
+  async function handleDownloadCertificate() {
+    const cert = await getCertificate(activeProject.id);
+    const blob = new Blob([JSON.stringify(cert, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `storyforge-certificate-${activeProject.id}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="p-8">
       <h1 className="text-xl font-bold mb-4">Provenance Ledger</h1>
       {error && <div role="alert">{error}</div>}
       {verification && (
-        <div
-          role="status"
-          className={`mb-4 font-bold ${verification.valid ? 'text-green-600' : 'text-red-600'}`}
-        >
-          {verification.valid
-            ? `✓ Ledger verified (${verification.length} events)`
-            : `✗ Tampering detected at event ${verification.brokenAt}`}
+        <div className="mb-4 flex items-center gap-3">
+          <div
+            role="status"
+            className={`font-bold ${verification.valid ? 'text-green-600' : 'text-red-600'}`}
+          >
+            {verification.valid
+              ? `✓ Ledger verified (${verification.length} events)`
+              : `✗ Tampering detected at event ${verification.brokenAt}`}
+          </div>
+          {verification.valid && verification.signatureValid && (
+            <span data-testid="signed-indicator" className="text-teal-600 font-bold">
+              🔏 Signed
+            </span>
+          )}
         </div>
       )}
+      <button className="mb-2 underline text-blue-600" onClick={handleDownloadCertificate}>
+        Download signed certificate
+      </button>
+      <p data-testid="signing-caveat" className="text-xs text-gray-500 mb-4">
+        The signature verifies integrity relative to this server’s public key; it does not attest the
+        signer’s identity.
+      </p>
       <div data-testid="human-pct" className="mb-4 font-bold">
         {humanContributionPct}% Human
       </div>

@@ -24,3 +24,10 @@ export async function verifyProvenance(projectId) {
   if (!res.ok) throw new Error(json.error || 'Failed to verify provenance');
   return json;
 }
+
+export async function getCertificate(projectId) {
+  const res = await fetch(`${BASE}/provenance/${projectId}/certificate`);
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'Failed to load certificate');
+  return json;
+}
