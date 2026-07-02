@@ -4,17 +4,19 @@ import { createProvenanceService } from './services/provenanceService.js';
 import * as watsonxService from './services/watsonxService.js';
 import { createBriefRouter } from './routes/brief.js';
 import { createProvenanceRouter } from './routes/provenance.js';
+import { loadOrCreateKeyPair, createSigningService } from './services/signingService.js';
 
-export function createApp({ db } = {}) {
+export function createApp({ db, signingService } = {}) {
   const resolvedDb = db || createDb();
   const provenanceService = createProvenanceService(resolvedDb);
+  const resolvedSigning = signingService || createSigningService(loadOrCreateKeyPair());
 
   const app = express();
   app.use(express.json());
 
   app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok' }));
   app.use('/api/brief', createBriefRouter({ watsonxService, provenanceService }));
-  app.use('/api/provenance', createProvenanceRouter({ provenanceService }));
+  app.use('/api/provenance', createProvenanceRouter({ provenanceService, signingService: resolvedSigning }));
 
   // Unmatched routes: JSON 404 instead of Express's default HTML page.
   app.use((req, res) => {

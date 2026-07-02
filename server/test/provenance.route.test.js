@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import { createDb } from '../db/db.js';
+import { verifyCertificate } from '../services/verifyCertificate.js';
 
 describe('provenance routes', () => {
   it('GET returns empty events and 0 pct for an unknown project', async () => {
@@ -29,7 +30,9 @@ describe('provenance routes', () => {
     await request(app).post('/api/provenance/p1').send({ actorType: 'human', action: 'edit' });
     const res = await request(app).get('/api/provenance/p1/verify');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ valid: true, length: 1, brokenAt: null });
+    expect(res.body.valid).toBe(true);
+    expect(res.body.length).toBe(1);
+    expect(res.body.brokenAt).toBeNull();
   });
 
   it('GET /:projectId/verify reflects tampering with the stored ledger', async () => {
@@ -52,5 +55,33 @@ describe('provenance routes', () => {
     expect(res.status).toBe(200);
     expect(res.body.events).toHaveLength(1);
     expect(res.body.humanContributionPct).toBe(100);
+  });
+
+  it('GET /:projectId/verify includes a valid signature and public key', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    await request(app).post('/api/provenance/p1').send({ actorType: 'human', action: 'edit' });
+    const res = await request(app).get('/api/provenance/p1/verify');
+    expect(res.status).toBe(200);
+    expect(res.body.valid).toBe(true);
+    expect(res.body.signatureValid).toBe(true);
+    expect(res.body.publicKey).toContain('BEGIN PUBLIC KEY');
+    expect(typeof res.body.signature).toBe('string');
+    expect(typeof res.body.chainHead).toBe('string');
+  });
+
+  it('GET /:projectId/certificate returns a certificate that verifies offline', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    await request(app).post('/api/provenance/p1').send({ actorType: 'human', action: 'edit' });
+    const res = await request(app).get('/api/provenance/p1/certificate');
+    expect(res.status).toBe(200);
+    expect(verifyCertificate(res.body).valid).toBe(true);
+  });
+
+  it('a downloaded certificate fails verification once an event is altered', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    await request(app).post('/api/provenance/p1').send({ actorType: 'human', action: 'edit' });
+    const { body: cert } = await request(app).get('/api/provenance/p1/certificate');
+    cert.events[0].action = 'TAMPERED';
+    expect(verifyCertificate(cert).valid).toBe(false);
   });
 });

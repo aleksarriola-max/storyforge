@@ -2,7 +2,7 @@ import { Router } from 'express';
 
 const VALID_ACTOR_TYPES = ['human', 'ai', 'system'];
 
-export function createProvenanceRouter({ provenanceService }) {
+export function createProvenanceRouter({ provenanceService, signingService }) {
   const router = Router();
 
   router.get('/:projectId', (req, res) => {
@@ -12,7 +12,21 @@ export function createProvenanceRouter({ provenanceService }) {
   });
 
   router.get('/:projectId/verify', (req, res) => {
-    res.status(200).json(provenanceService.verifyChain(req.params.projectId));
+    const result = provenanceService.verifyChain(req.params.projectId);
+    const chainHead = provenanceService.chainHead(req.params.projectId);
+    const signature = signingService.sign(chainHead);
+    const signatureValid = signingService.verify(chainHead, signature, signingService.publicKeyPem);
+    res.status(200).json({
+      ...result,
+      chainHead,
+      signature,
+      publicKey: signingService.publicKeyPem,
+      signatureValid,
+    });
+  });
+
+  router.get('/:projectId/certificate', (req, res) => {
+    res.status(200).json(provenanceService.buildCertificate(req.params.projectId, signingService));
   });
 
   router.post('/:projectId', (req, res) => {
