@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { generateBrief, getProvenance } from './apiClient.js';
+import { generateBrief, getProvenance, verifyProvenance } from './apiClient.js';
 
 describe('apiClient', () => {
   beforeEach(() => {
@@ -28,5 +28,15 @@ describe('apiClient', () => {
     global.fetch.mockResolvedValue({ ok: true, json: async () => ({ events: [], humanContributionPct: 0 }) });
     const result = await getProvenance('p1');
     expect(result.humanContributionPct).toBe(0);
+  });
+
+  it('verifyProvenance GETs the verify endpoint and resolves the result', async () => {
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ valid: true, length: 2, brokenAt: null }),
+    });
+    const result = await verifyProvenance('p1');
+    expect(result).toEqual({ valid: true, length: 2, brokenAt: null });
+    expect(global.fetch).toHaveBeenCalledWith('/api/provenance/p1/verify');
   });
 });

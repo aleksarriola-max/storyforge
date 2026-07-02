@@ -17,3 +17,10 @@ export async function getProvenance(projectId) {
   if (!res.ok) throw new Error(json.error || 'Failed to load provenance');
   return json;
 }
+
+export async function verifyProvenance(projectId) {
+  const res = await fetch(`${BASE}/provenance/${projectId}/verify`);
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'Failed to verify provenance');
+  return json;
+}
