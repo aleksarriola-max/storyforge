@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createDb } from '../db/db.js';
 import { createProvenanceService } from '../services/provenanceService.js';
+import { createSigningService, loadOrCreateKeyPair } from '../services/signingService.js';
+import { verifyCertificate } from '../services/verifyCertificate.js';
 
 describe('provenanceService', () => {
   let db, service;
@@ -132,5 +134,27 @@ describe('provenanceService', () => {
     expect(event.metadata).toEqual({ model: 'x', tokens: 10 });
     const [stored] = service.getEvents('p3');
     expect(stored.metadata).toEqual({ model: 'x', tokens: 10 });
+  });
+
+  it('chainHead returns the last entryHash, or EMPTY for no events', () => {
+    expect(service.chainHead('nothing')).toBe('EMPTY');
+    const first = service.addEvent({ projectId: 'h', actorType: 'human', action: 'a' });
+    const second = service.addEvent({ projectId: 'h', actorType: 'ai', action: 'b' });
+    expect(service.chainHead('h')).toBe(second.entryHash);
+    expect(service.chainHead('h')).not.toBe(first.entryHash);
+  });
+
+  it('buildCertificate produces a certificate verifyCertificate accepts', () => {
+    const signing = createSigningService(loadOrCreateKeyPair());
+    service.addEvent({ projectId: 'cert', actorType: 'human', action: 'a' });
+    service.addEvent({ projectId: 'cert', actorType: 'ai', action: 'b' });
+    const cert = service.buildCertificate('cert', signing);
+    expect(cert.algorithm).toBe('ed25519');
+    expect(cert.events).toHaveLength(2);
+    expect(cert.chainHead).toBe(cert.events[1].entryHash);
+    expect(cert.disclaimer).toMatch(/identity/i);
+    expect(verifyCertificate(cert)).toEqual({
+      valid: true, chainValid: true, signatureValid: true, brokenAt: null,
+    });
   });
 });

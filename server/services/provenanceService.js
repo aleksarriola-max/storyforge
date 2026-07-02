@@ -76,5 +76,30 @@ export function createProvenanceService(db) {
     return walkChain(getEvents(projectId));
   }
 
-  return { addEvent, getEvents, humanContributionPct, computeHumanContributionPct, verifyChain };
+  function chainHead(projectId) {
+    const events = getEvents(projectId);
+    return events.length ? events[events.length - 1].entryHash : 'EMPTY';
+  }
+
+  // Snapshot the project's provenance as a self-contained, offline-verifiable
+  // certificate: the full event list, the chain head, and an Ed25519 signature
+  // over that head with the signer's public key. Verifiable relative to the
+  // embedded public key only; the key-holder's identity is not attested.
+  function buildCertificate(projectId, signingService) {
+    const events = getEvents(projectId);
+    const head = events.length ? events[events.length - 1].entryHash : 'EMPTY';
+    return {
+      projectId,
+      generatedAt: new Date().toISOString(),
+      algorithm: 'ed25519',
+      events,
+      chainHead: head,
+      signature: signingService.sign(head),
+      publicKey: signingService.publicKeyPem,
+      disclaimer:
+        'Verifiable relative to the embedded public key only; the key-holder\'s identity is not attested.',
+    };
+  }
+
+  return { addEvent, getEvents, humanContributionPct, computeHumanContributionPct, verifyChain, chainHead, buildCertificate };
 }
