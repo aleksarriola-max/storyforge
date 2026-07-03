@@ -3,6 +3,7 @@ import request from 'supertest';
 import { createApp } from '../app.js';
 import { createDb } from '../db/db.js';
 import { verifyCertificate } from '../services/verifyCertificate.js';
+import { createSigningService, loadOrCreateKeyPair } from '../services/signingService.js';
 
 describe('provenance routes', () => {
   it('GET returns empty events and 0 pct for an unknown project', async () => {
@@ -83,5 +84,19 @@ describe('provenance routes', () => {
     const { body: cert } = await request(app).get('/api/provenance/p1/certificate');
     cert.events[0].action = 'TAMPERED';
     expect(verifyCertificate(cert).valid).toBe(false);
+  });
+
+  it('reports signatureValid:false when the signing keypair is misconfigured', async () => {
+    // A signing service whose public key does not match its private key: sign
+    // uses one private key, but verify/publicKeyPem expose an unrelated public
+    // key, so the route's self-verify fails — the one non-trivial way
+    // signatureValid can be false.
+    const a = loadOrCreateKeyPair();
+    const b = loadOrCreateKeyPair();
+    const mismatched = createSigningService({ privateKey: a.privateKey, publicKey: b.publicKey });
+    const app = createApp({ db: createDb(':memory:'), signingService: mismatched });
+    await request(app).post('/api/provenance/p1').send({ actorType: 'human', action: 'edit' });
+    const res = await request(app).get('/api/provenance/p1/verify');
+    expect(res.body.signatureValid).toBe(false);
   });
 });

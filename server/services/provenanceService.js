@@ -97,7 +97,9 @@ export function createProvenanceService(db) {
       signature: signingService.sign(head),
       publicKey: signingService.publicKeyPem,
       disclaimer:
-        'Verifiable relative to the embedded public key only; the key-holder\'s identity is not attested.',
+        'Verifiable relative to the embedded public key only — obtain that key through a trusted ' +
+        'channel. This does not attest the key-holder\'s identity, nor prove the signing server was ' +
+        'uncompromised at signing time.',
     };
   }
 

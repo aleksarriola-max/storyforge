@@ -6,7 +6,9 @@ import { verifySignature } from './signingService.js';
 // OWN embedded public key. Verifiable relative to that public key only — it
 // does NOT attest the key-holder's identity.
 export function verifyCertificate(certificate) {
-  if (!certificate || !Array.isArray(certificate.events)) {
+  // Only Ed25519 is supported. Reject anything else rather than silently
+  // verifying a differently-labelled certificate as Ed25519.
+  if (!certificate || !Array.isArray(certificate.events) || certificate.algorithm !== 'ed25519') {
     return { valid: false, chainValid: false, signatureValid: false, brokenAt: null };
   }
   const chain = walkChain(certificate.events);

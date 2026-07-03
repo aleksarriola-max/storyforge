@@ -21,14 +21,18 @@ export default function ProvenanceLedger() {
   }, [activeProject.id, setProvenance]);
 
   async function handleDownloadCertificate() {
-    const cert = await getCertificate(activeProject.id);
-    const blob = new Blob([JSON.stringify(cert, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `storyforge-certificate-${activeProject.id}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      const cert = await getCertificate(activeProject.id);
+      const blob = new Blob([JSON.stringify(cert, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `storyforge-certificate-${activeProject.id}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   return (
@@ -56,8 +60,9 @@ export default function ProvenanceLedger() {
         Download signed certificate
       </button>
       <p data-testid="signing-caveat" className="text-xs text-gray-500 mb-4">
-        The signature verifies integrity relative to this server’s public key; it does not attest the
-        signer’s identity.
+        The signature lets anyone re-verify a downloaded certificate offline using its embedded public
+        key — obtained through a trusted channel. It does not attest the signer’s identity, and does not
+        protect against tampering by the signing server itself.
       </p>
       <div data-testid="human-pct" className="mb-4 font-bold">
         {humanContributionPct}% Human

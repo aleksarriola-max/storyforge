@@ -59,4 +59,26 @@ describe('verifyCertificate', () => {
       valid: false, chainValid: false, signatureValid: false, brokenAt: null,
     });
   });
+
+  it('rejects a certificate that declares an unsupported algorithm', () => {
+    const cert = makeCertificate({ mutate: (c) => { c.algorithm = 'rsa'; } });
+    expect(verifyCertificate(cert)).toEqual({
+      valid: false, chainValid: false, signatureValid: false, brokenAt: null,
+    });
+  });
+
+  it('accepts an empty-project certificate (head EMPTY, no events)', () => {
+    const signing = createSigningService(loadOrCreateKeyPair());
+    const cert = {
+      projectId: 'empty',
+      events: [],
+      chainHead: 'EMPTY',
+      signature: signing.sign('EMPTY'),
+      publicKey: signing.publicKeyPem,
+      algorithm: 'ed25519',
+    };
+    expect(verifyCertificate(cert)).toEqual({
+      valid: true, chainValid: true, signatureValid: true, brokenAt: null,
+    });
+  });
 });

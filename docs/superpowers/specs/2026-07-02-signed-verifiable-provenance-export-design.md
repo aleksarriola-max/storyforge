@@ -15,12 +15,27 @@ access can edit a row and re-derive every downstream hash, producing a
 valid-looking chain. The previous cycle documented this as a deliberate,
 deferred gap.
 
-This cycle closes it. A server-held Ed25519 private key signs the chain head.
-An attacker can still recompute the chain, but cannot forge the signature
-without the private key — so tampering becomes detectable even against a
-full-chain recompute. A downloadable, self-contained **certificate** lets a
-third party verify a project's provenance **offline**, with no StoryForge
-instance running, using the public key embedded in the certificate.
+This cycle closes it *for the offline-snapshot threat*. A server-held Ed25519
+private key signs the chain head. Someone who obtains a database dump and edits
+it — recomputing the whole hash chain — cannot forge the signature without the
+private key, so the tampering is detectable. A downloadable, self-contained
+**certificate** lets a third party verify a project's provenance **offline**,
+with no StoryForge instance running, using the public key embedded in the
+certificate.
+
+**Scope of the guarantee (read before over-reading Goal 1).** The offline
+verifier checks the signature against the certificate's *own embedded* public
+key, so it proves the certificate is internally self-consistent and unmodified
+since signing — it does **not**, by itself, prove the certificate came from
+StoryForge. That only holds when the verifier obtains StoryForge's public key
+through a trusted channel and rejects a non-matching embedded key. And because
+the live server re-signs whatever is currently in its database on every
+request, signing does **not** defend against an attacker who controls the
+server/DB at signing time (they can recompute the chain and get a fresh
+signature). Signing's real gain over the bare hash chain is (a) third-party
+*offline* verification of a downloaded snapshot and (b) detection of edits made
+to that snapshot after download. The shipped `disclaimer` and UI copy scope the
+claim to exactly this; nothing user-facing may overstate it.
 
 ## Goals (this cycle)
 
