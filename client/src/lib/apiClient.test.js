@@ -46,4 +46,19 @@ describe('apiClient', () => {
     expect(result.projectId).toBe('p1');
     expect(global.fetch).toHaveBeenCalledWith('/api/provenance/p1/certificate');
   });
+
+  it('generateBrief sends an Authorization bearer header', async () => {
+    global.fetch.mockResolvedValue({ ok: true, json: async () => ({ brief: {}, event: {} }) });
+    await generateBrief({ projectId: 'p1', roughIdea: 'idea' });
+    const [, options] = global.fetch.mock.calls[0];
+    expect(options.headers.Authorization).toMatch(/^Bearer .+/);
+  });
+
+  it('getProvenance sends no Authorization header (reads are public)', async () => {
+    global.fetch.mockResolvedValue({ ok: true, json: async () => ({ events: [], humanContributionPct: 0 }) });
+    await getProvenance('p1');
+    const [, options] = global.fetch.mock.calls[0];
+    // getProvenance calls fetch(url) with no options object at all.
+    expect(options).toBeUndefined();
+  });
 });

@@ -1,9 +1,11 @@
+import { AUTH_TOKEN } from './authToken.js';
+
 const BASE = '/api';
 
 export async function generateBrief({ projectId, roughIdea, medium, client }) {
   const res = await fetch(`${BASE}/brief/generate`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${AUTH_TOKEN}` },
     body: JSON.stringify({ projectId, roughIdea, medium, client }),
   });
   const json = await res.json();
