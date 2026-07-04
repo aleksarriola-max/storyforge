@@ -1,9 +1,9 @@
 import { Router } from 'express';
 
-export function createBriefRouter({ watsonxService, provenanceService }) {
+export function createBriefRouter({ watsonxService, provenanceService, requireAuth }) {
   const router = Router();
 
-  router.post('/generate', async (req, res) => {
+  router.post('/generate', requireAuth, async (req, res) => {
     const { projectId, roughIdea, medium, client } = req.body || {};
     if (!projectId) {
       return res.status(400).json({ error: 'projectId is required' });

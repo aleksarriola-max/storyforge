@@ -4,6 +4,14 @@ import { createApp } from '../app.js';
 import { createDb } from '../db/db.js';
 import { verifyCertificate } from '../services/verifyCertificate.js';
 import { createSigningService, loadOrCreateKeyPair } from '../services/signingService.js';
+import { DEV_TOKENS } from '../services/authService.js';
+
+const BEARER = `Bearer ${DEV_TOKENS[0].token}`;
+
+// Authenticated POST helper: seeds a human event as the dev user.
+function postEvent(app, projectId, body) {
+  return request(app).post(`/api/provenance/${projectId}`).set('Authorization', BEARER).send(body);
+}
 
 describe('provenance routes', () => {
   it('GET returns empty events and 0 pct for an unknown project', async () => {
@@ -13,22 +21,38 @@ describe('provenance routes', () => {
     expect(res.body).toEqual({ events: [], humanContributionPct: 0 });
   });
 
-  it('POST rejects an invalid actorType', async () => {
+  it('POST 401s without a bearer token', async () => {
     const app = createApp({ db: createDb(':memory:') });
-    const res = await request(app).post('/api/provenance/p1').send({ actorType: 'robot', action: 'do' });
-    expect(res.status).toBe(400);
+    const res = await request(app).post('/api/provenance/p1').send({ action: 'edit' });
+    expect(res.status).toBe(401);
   });
 
-  it('POST rejects a valid actorType with a missing action', async () => {
+  it('POST rejects a missing action', async () => {
     const app = createApp({ db: createDb(':memory:') });
-    const res = await request(app).post('/api/provenance/p1').send({ actorType: 'human' });
+    const res = await postEvent(app, 'p1', { component: 'brief' });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/action/);
   });
 
+  it('POST records the authenticated user as a human actor, ignoring body-claimed identity', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    const post = await postEvent(app, 'p1', {
+      actorType: 'ai',
+      actorId: 'someone-else',
+      action: 'edit',
+      component: 'brief',
+    });
+    expect(post.status).toBe(201);
+    const res = await request(app).get('/api/provenance/p1');
+    expect(res.body.events).toHaveLength(1);
+    expect(res.body.events[0].actorType).toBe('human');
+    expect(res.body.events[0].actorId).toBe(DEV_TOKENS[0].id);
+    expect(res.body.humanContributionPct).toBe(100);
+  });
+
   it('GET /:projectId/verify returns a valid result for an untampered chain', async () => {
     const app = createApp({ db: createDb(':memory:') });
-    await request(app).post('/api/provenance/p1').send({ actorType: 'human', action: 'edit' });
+    await postEvent(app, 'p1', { action: 'edit' });
     const res = await request(app).get('/api/provenance/p1/verify');
     expect(res.status).toBe(200);
     expect(res.body.valid).toBe(true);
@@ -39,7 +63,7 @@ describe('provenance routes', () => {
   it('GET /:projectId/verify reflects tampering with the stored ledger', async () => {
     const db = createDb(':memory:');
     const app = createApp({ db });
-    await request(app).post('/api/provenance/p1').send({ actorType: 'human', action: 'edit' });
+    await postEvent(app, 'p1', { action: 'edit' });
     db.prepare("UPDATE provenance_events SET action = 'HACKED' WHERE project_id = 'p1'").run();
     const res = await request(app).get('/api/provenance/p1/verify');
     expect(res.status).toBe(200);
@@ -49,9 +73,7 @@ describe('provenance routes', () => {
 
   it('POST then GET reflects the logged event and contribution pct', async () => {
     const app = createApp({ db: createDb(':memory:') });
-    await request(app)
-      .post('/api/provenance/p1')
-      .send({ actorType: 'human', action: 'edit', component: 'brief' });
+    await postEvent(app, 'p1', { action: 'edit', component: 'brief' });
     const res = await request(app).get('/api/provenance/p1');
     expect(res.status).toBe(200);
     expect(res.body.events).toHaveLength(1);
@@ -60,7 +82,7 @@ describe('provenance routes', () => {
 
   it('GET /:projectId/verify includes a valid signature and public key', async () => {
     const app = createApp({ db: createDb(':memory:') });
-    await request(app).post('/api/provenance/p1').send({ actorType: 'human', action: 'edit' });
+    await postEvent(app, 'p1', { action: 'edit' });
     const res = await request(app).get('/api/provenance/p1/verify');
     expect(res.status).toBe(200);
     expect(res.body.valid).toBe(true);
@@ -72,7 +94,7 @@ describe('provenance routes', () => {
 
   it('GET /:projectId/certificate returns a certificate that verifies offline', async () => {
     const app = createApp({ db: createDb(':memory:') });
-    await request(app).post('/api/provenance/p1').send({ actorType: 'human', action: 'edit' });
+    await postEvent(app, 'p1', { action: 'edit' });
     const res = await request(app).get('/api/provenance/p1/certificate');
     expect(res.status).toBe(200);
     expect(verifyCertificate(res.body).valid).toBe(true);
@@ -80,22 +102,18 @@ describe('provenance routes', () => {
 
   it('a downloaded certificate fails verification once an event is altered', async () => {
     const app = createApp({ db: createDb(':memory:') });
-    await request(app).post('/api/provenance/p1').send({ actorType: 'human', action: 'edit' });
+    await postEvent(app, 'p1', { action: 'edit' });
     const { body: cert } = await request(app).get('/api/provenance/p1/certificate');
     cert.events[0].action = 'TAMPERED';
     expect(verifyCertificate(cert).valid).toBe(false);
   });
 
   it('reports signatureValid:false when the signing keypair is misconfigured', async () => {
-    // A signing service whose public key does not match its private key: sign
-    // uses one private key, but verify/publicKeyPem expose an unrelated public
-    // key, so the route's self-verify fails — the one non-trivial way
-    // signatureValid can be false.
     const a = loadOrCreateKeyPair();
     const b = loadOrCreateKeyPair();
     const mismatched = createSigningService({ privateKey: a.privateKey, publicKey: b.publicKey });
     const app = createApp({ db: createDb(':memory:'), signingService: mismatched });
-    await request(app).post('/api/provenance/p1').send({ actorType: 'human', action: 'edit' });
+    await postEvent(app, 'p1', { action: 'edit' });
     const res = await request(app).get('/api/provenance/p1/verify');
     expect(res.body.signatureValid).toBe(false);
   });

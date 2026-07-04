@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import { createDb } from '../db/db.js';
+import { DEV_TOKENS } from '../services/authService.js';
+
+const BEARER = `Bearer ${DEV_TOKENS[0].token}`;
 
 // End-to-end across BOTH routes on one shared app+db. Each route is unit-tested
 // in isolation elsewhere; this guards the contract between them — that an event
@@ -14,6 +17,7 @@ describe('brief generation → provenance ledger (cross-route)', () => {
 
     const gen = await request(app)
       .post('/api/brief/generate')
+      .set('Authorization', BEARER)
       .send({ projectId, roughIdea: 'A campaign about honest gear', client: 'Meridian' });
     expect(gen.status).toBe(200);
 
@@ -31,10 +35,14 @@ describe('brief generation → provenance ledger (cross-route)', () => {
     const app = createApp({ db: createDb(':memory:') });
     const projectId = 'proj-mixed';
 
-    await request(app).post('/api/brief/generate').send({ projectId, roughIdea: 'idea' });
+    await request(app)
+      .post('/api/brief/generate')
+      .set('Authorization', BEARER)
+      .send({ projectId, roughIdea: 'idea' });
     await request(app)
       .post(`/api/provenance/${projectId}`)
-      .send({ actorType: 'human', action: 'edit', component: 'brief' });
+      .set('Authorization', BEARER)
+      .send({ action: 'edit', component: 'brief' });
 
     const prov = await request(app).get(`/api/provenance/${projectId}`);
     expect(prov.body.events).toHaveLength(2);

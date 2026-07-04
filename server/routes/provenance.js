@@ -1,8 +1,6 @@
 import { Router } from 'express';
 
-const VALID_ACTOR_TYPES = ['human', 'ai', 'system'];
-
-export function createProvenanceRouter({ provenanceService, signingService }) {
+export function createProvenanceRouter({ provenanceService, signingService, requireAuth }) {
   const router = Router();
 
   router.get('/:projectId', (req, res) => {
@@ -29,18 +27,20 @@ export function createProvenanceRouter({ provenanceService, signingService }) {
     res.status(200).json(provenanceService.buildCertificate(req.params.projectId, signingService));
   });
 
-  router.post('/:projectId', (req, res) => {
-    const { actorType, actorId, action, component, metadata } = req.body || {};
-    if (!VALID_ACTOR_TYPES.includes(actorType)) {
-      return res.status(400).json({ error: `actorType must be one of ${VALID_ACTOR_TYPES.join(', ')}` });
-    }
+  // Writes require an authenticated user. The actor is the authenticated
+  // principal, always logged as 'human' — the body cannot claim an actor type
+  // or impersonate another user, so the human-contribution metric is not
+  // forgeable through this endpoint. AI/system events are written server-side
+  // only (e.g. the brief route), never here.
+  router.post('/:projectId', requireAuth, (req, res) => {
+    const { action, component, metadata } = req.body || {};
     if (!action) {
       return res.status(400).json({ error: 'action is required' });
     }
     const event = provenanceService.addEvent({
       projectId: req.params.projectId,
-      actorType,
-      actorId,
+      actorType: 'human',
+      actorId: req.user.id,
       action,
       component,
       metadata,
