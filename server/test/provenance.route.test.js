@@ -50,6 +50,39 @@ describe('provenance routes', () => {
     expect(res.body.humanContributionPct).toBe(100);
   });
 
+  it('POST with content computes and stores contentLength from its length', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    await postEvent(app, 'p1', { action: 'edit', content: 'hello world' });
+    const res = await request(app).get('/api/provenance/p1');
+    expect(res.body.events[0].metadata.contentLength).toBe('hello world'.length);
+  });
+
+  it('POST rejects a non-string content with 400', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    const res = await postEvent(app, 'p1', { action: 'edit', content: 12345 });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/content/i);
+  });
+
+  it('POST ignores a client-supplied metadata.contentLength when no content is given', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    // A forged weight with no real content behind it must not be stored.
+    await postEvent(app, 'p1', { action: 'edit', metadata: { contentLength: 999999 } });
+    const res = await request(app).get('/api/provenance/p1');
+    expect(res.body.events[0].metadata.contentLength).toBeUndefined();
+  });
+
+  it('POST recomputes contentLength from content even if metadata already claims a different value', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    await postEvent(app, 'p1', {
+      action: 'edit',
+      content: 'short',
+      metadata: { contentLength: 999999 },
+    });
+    const res = await request(app).get('/api/provenance/p1');
+    expect(res.body.events[0].metadata.contentLength).toBe('short'.length);
+  });
+
   it('GET /:projectId/verify returns a valid result for an untampered chain', async () => {
     const app = createApp({ db: createDb(':memory:') });
     await postEvent(app, 'p1', { action: 'edit' });

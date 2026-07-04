@@ -33,17 +33,28 @@ export function createProvenanceRouter({ provenanceService, signingService, requ
   // forgeable through this endpoint. AI/system events are written server-side
   // only (e.g. the brief route), never here.
   router.post('/:projectId', requireAuth, (req, res) => {
-    const { action, component, metadata } = req.body || {};
+    const { action, component, metadata, content } = req.body || {};
     if (!action) {
       return res.status(400).json({ error: 'action is required' });
     }
+    if (content !== undefined && typeof content !== 'string') {
+      return res.status(400).json({ error: 'content must be a string' });
+    }
+    // Never trust a client-supplied contentLength — strip it unconditionally,
+    // then re-derive it only from real submitted content. A caller that omits
+    // `content` gets no contentLength at all (weight defaults to 1); it
+    // cannot fabricate a larger weight by hand-setting metadata.contentLength.
+    const rawMetadata = metadata && typeof metadata === 'object' ? metadata : {};
+    const { contentLength: _ignored, ...safeMetadata } = rawMetadata;
+    const finalMetadata =
+      content !== undefined ? { ...safeMetadata, contentLength: content.length } : safeMetadata;
     const event = provenanceService.addEvent({
       projectId: req.params.projectId,
       actorType: 'human',
       actorId: req.user.id,
       action,
       component,
-      metadata,
+      metadata: finalMetadata,
     });
     res.status(201).json({ event });
   });
