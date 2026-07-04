@@ -15,9 +15,12 @@ function hashToken(token) {
 }
 
 // Build Map<sha256(token), { id, name }>. Never stores plaintext tokens.
+// Skips malformed entries (missing token/id) rather than hashing "undefined"
+// into a bogus principal.
 function buildStore(entries) {
   const store = new Map();
   for (const { token, id, name } of entries) {
+    if (!token || !id) continue;
     store.set(hashToken(token), { id, name });
   }
   return store;
@@ -40,7 +43,10 @@ export function loadUserStore() {
 
 // Resolve a bearer token to its principal, or null. Lookup is by token hash
 // (constant work per lookup), so there is no per-character comparison to leak.
+// Returns a copy so a caller mutating req.user can never corrupt the store's
+// shared principal object.
 export function resolvePrincipal(userStore, token) {
   if (!token) return null;
-  return userStore.get(hashToken(token)) ?? null;
+  const principal = userStore.get(hashToken(token));
+  return principal ? { ...principal } : null;
 }

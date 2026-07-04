@@ -7,7 +7,7 @@ import { resolvePrincipal } from '../services/authService.js';
 export function makeRequireAuth(userStore) {
   return (req, res, next) => {
     const header = req.get('authorization') || '';
-    const match = /^Bearer (.+)$/.exec(header);
+    const match = /^Bearer (.+)$/i.exec(header);
     const principal = match && resolvePrincipal(userStore, match[1]);
     if (!principal) {
       return res.status(401).json({ error: 'authentication required' });
