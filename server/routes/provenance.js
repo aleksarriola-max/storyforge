@@ -44,6 +44,9 @@ export function createProvenanceRouter({ provenanceService, signingService, requ
     // then re-derive it only from real submitted content. A caller that omits
     // `content` gets no contentLength at all (weight defaults to 1); it
     // cannot fabricate a larger weight by hand-setting metadata.contentLength.
+    // The guarantee is "length of submitted text" only, not "meaningfulness"
+    // of that text — a caller can still pad `content` with junk to inflate
+    // its own weight. This is not edit validation, just anti-forgery.
     const rawMetadata = metadata && typeof metadata === 'object' ? metadata : {};
     const { contentLength: _ignored, ...safeMetadata } = rawMetadata;
     const finalMetadata =
