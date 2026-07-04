@@ -31,21 +31,27 @@ describe('brief generation → provenance ledger (cross-route)', () => {
     expect(prov.body.humanContributionPct).toBe(0);
   });
 
-  it('reflects a mixed human/ai ledger in the human-contribution percentage', async () => {
+  it('reflects a mixed human/ai ledger in the human-contribution percentage, weighted by content size', async () => {
     const app = createApp({ db: createDb(':memory:') });
     const projectId = 'proj-mixed';
 
-    await request(app)
+    const gen = await request(app)
       .post('/api/brief/generate')
       .set('Authorization', BEARER)
       .send({ projectId, roughIdea: 'idea' });
+    const aiContentLength = gen.body.event.metadata.contentLength;
+    expect(aiContentLength).toBeGreaterThan(0);
+
+    // Give the human event a content string of the SAME length as the AI
+    // event's, so the two carry equal weight and the expected result is
+    // exactly 50% — independent of the mocked brief's exact size.
     await request(app)
       .post(`/api/provenance/${projectId}`)
       .set('Authorization', BEARER)
-      .send({ action: 'edit', component: 'brief' });
+      .send({ action: 'edit', component: 'brief', content: 'x'.repeat(aiContentLength) });
 
     const prov = await request(app).get(`/api/provenance/${projectId}`);
     expect(prov.body.events).toHaveLength(2);
-    expect(prov.body.humanContributionPct).toBe(50); // 1 human of 2
+    expect(prov.body.humanContributionPct).toBe(50); // equal weight → 50%
   });
 });
