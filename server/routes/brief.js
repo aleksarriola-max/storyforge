@@ -26,6 +26,11 @@ export function createBriefRouter({ watsonxService, provenanceService, requireAu
     // The generation already happened; a provenance-write failure is an
     // internal server fault (500), distinct from the upstream failure above.
     try {
+      // Real weight for the contribution metric: the size of the content this
+      // generation actually produced (excluding the _meta envelope), not a
+      // flat per-event count.
+      const { _meta, ...briefContent } = brief;
+      const contentLength = JSON.stringify(briefContent).length;
       const event = provenanceService.addEvent({
         projectId,
         actorType: 'ai',
@@ -36,6 +41,7 @@ export function createBriefRouter({ watsonxService, provenanceService, requireAu
           model: brief._meta.model,
           temperature: brief._meta.temperature,
           tokens: brief._meta.tokens,
+          contentLength,
         },
       });
       res.status(200).json({ brief, event });

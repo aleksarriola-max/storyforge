@@ -49,6 +49,8 @@ describe('POST /api/brief/generate', () => {
     expect(res.body.brief.medium).toBe('Brand Campaign');
     expect(res.body.event.actorType).toBe('ai');
     expect(res.body.event.component).toBe('brief');
+    expect(res.body.event.metadata.contentLength).toBeTypeOf('number');
+    expect(res.body.event.metadata.contentLength).toBeGreaterThan(0);
   });
 });
 
