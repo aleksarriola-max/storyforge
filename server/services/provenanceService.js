@@ -56,13 +56,29 @@ export function createProvenanceService(db) {
     }));
   }
 
+  // Weight of an event for contribution purposes. metadata.contentLength (a
+  // server-computed character count — see the brief and provenance routes) is
+  // used when present and valid; otherwise the event counts as one flat unit,
+  // exactly matching this function's pre-existing (unweighted) behavior.
+  function weightOf(event) {
+    const w = event.metadata && event.metadata.contentLength;
+    return typeof w === 'number' && Number.isFinite(w) && w >= 0 ? w : 1;
+  }
+
   // Pure: percentage of human-authored events in an already-fetched array.
   // Callers that already hold the events (e.g. the GET route) use this to
   // avoid re-reading the ledger.
   function humanContributionPct(events) {
     if (events.length === 0) return 0;
-    const humanCount = events.filter((e) => e.actorType === 'human').length;
-    return Math.round((humanCount / events.length) * 100);
+    let humanWeight = 0;
+    let totalWeight = 0;
+    for (const event of events) {
+      const w = weightOf(event);
+      totalWeight += w;
+      if (event.actorType === 'human') humanWeight += w;
+    }
+    if (totalWeight === 0) return 0;
+    return Math.round((humanWeight / totalWeight) * 100);
   }
 
   function computeHumanContributionPct(projectId) {

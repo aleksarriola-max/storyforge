@@ -52,6 +52,31 @@ describe('provenanceService', () => {
     expect(service.humanContributionPct([])).toBe(0);
   });
 
+  it('humanContributionPct weights events by metadata.contentLength when present', () => {
+    const pct = service.humanContributionPct([
+      { actorType: 'human', metadata: { contentLength: 10 } },
+      { actorType: 'ai', metadata: { contentLength: 90 } },
+    ]);
+    expect(pct).toBe(10);
+  });
+
+  it('humanContributionPct falls back to weight 1 for an invalid contentLength', () => {
+    const pct = service.humanContributionPct([
+      { actorType: 'human', metadata: { contentLength: -5 } }, // invalid: negative
+      { actorType: 'ai', metadata: { contentLength: 'lots' } }, // invalid: not a number
+    ]);
+    // Both invalid → both fall back to weight 1 → 50/50
+    expect(pct).toBe(50);
+  });
+
+  it('humanContributionPct returns 0 (not NaN) when every event reports contentLength 0', () => {
+    const pct = service.humanContributionPct([
+      { actorType: 'human', metadata: { contentLength: 0 } },
+      { actorType: 'ai', metadata: { contentLength: 0 } },
+    ]);
+    expect(pct).toBe(0);
+  });
+
   it('chains events: first event has null prevHash, next links to it', () => {
     const first = service.addEvent({ projectId: 'chain', actorType: 'human', action: 'a' });
     const second = service.addEvent({ projectId: 'chain', actorType: 'ai', action: 'b' });
