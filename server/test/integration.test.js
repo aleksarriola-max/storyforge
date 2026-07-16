@@ -14,6 +14,7 @@ describe('brief generation → provenance ledger (cross-route)', () => {
   it('persists the ai generation event so the provenance route can read it back', async () => {
     const app = createApp({ db: createDb(':memory:') });
     const projectId = 'proj-integration';
+    await request(app).post('/api/projects').set('Authorization', BEARER).send({ id: projectId });
 
     const gen = await request(app)
       .post('/api/brief/generate')
@@ -34,6 +35,7 @@ describe('brief generation → provenance ledger (cross-route)', () => {
   it('reflects a mixed human/ai ledger in the human-contribution percentage, weighted by content size', async () => {
     const app = createApp({ db: createDb(':memory:') });
     const projectId = 'proj-mixed';
+    await request(app).post('/api/projects').set('Authorization', BEARER).send({ id: projectId });
 
     const gen = await request(app)
       .post('/api/brief/generate')

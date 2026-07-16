@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-export function createProvenanceRouter({ provenanceService, signingService, requireAuth }) {
+export function createProvenanceRouter({ provenanceService, signingService, projectsService, requireAuth }) {
   const router = Router();
 
   router.get('/:projectId', (req, res) => {
@@ -39,6 +39,9 @@ export function createProvenanceRouter({ provenanceService, signingService, requ
     }
     if (content !== undefined && typeof content !== 'string') {
       return res.status(400).json({ error: 'content must be a string' });
+    }
+    if (!projectsService.projectExists(req.params.projectId)) {
+      return res.status(404).json({ error: 'project not found' });
     }
     // Never trust a client-supplied contentLength — strip it unconditionally,
     // then re-derive it only from real submitted content. A caller that omits

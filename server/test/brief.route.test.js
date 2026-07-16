@@ -34,8 +34,18 @@ describe('POST /api/brief/generate', () => {
     expect(res.body.error).toMatch(/roughIdea/);
   });
 
+  it('returns 404 when the project has never been created', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    const res = await request(app)
+      .post('/api/brief/generate')
+      .set('Authorization', BEARER)
+      .send({ projectId: 'never-created', roughIdea: 'idea' });
+    expect(res.status).toBe(404);
+  });
+
   it('generates a brief and logs an ai provenance event', async () => {
     const app = createApp({ db: createDb(':memory:') });
+    await request(app).post('/api/projects').set('Authorization', BEARER).send({ id: 'p1', title: 'Test' });
     const res = await request(app)
       .post('/api/brief/generate')
       .set('Authorization', BEARER)
@@ -65,7 +75,7 @@ describe('brief router error mapping', () => {
   };
   const passThroughAuth = (req, res, next) => next();
 
-  function makeApp({ watsonxService, provenanceService } = {}) {
+  function makeApp({ watsonxService, provenanceService, projectsService } = {}) {
     const app = express();
     app.use(express.json());
     app.use(
@@ -73,6 +83,7 @@ describe('brief router error mapping', () => {
       createBriefRouter({
         watsonxService: watsonxService || { generateBrief: async () => okBrief },
         provenanceService: provenanceService || { addEvent: () => ({ id: 'e1' }) },
+        projectsService: projectsService || { projectExists: () => true },
         requireAuth: passThroughAuth,
       })
     );

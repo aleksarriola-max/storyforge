@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-export function createBriefRouter({ watsonxService, provenanceService, requireAuth }) {
+export function createBriefRouter({ watsonxService, provenanceService, projectsService, requireAuth }) {
   const router = Router();
 
   router.post('/generate', requireAuth, async (req, res) => {
@@ -10,6 +10,9 @@ export function createBriefRouter({ watsonxService, provenanceService, requireAu
     }
     if (!roughIdea || !roughIdea.trim()) {
       return res.status(400).json({ error: 'roughIdea is required' });
+    }
+    if (!projectsService.projectExists(projectId)) {
+      return res.status(404).json({ error: 'project not found' });
     }
 
     // Generation is a call to an external AI service. A failure here is an

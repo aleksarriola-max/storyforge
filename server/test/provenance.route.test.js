@@ -9,7 +9,8 @@ import { DEV_TOKENS } from '../services/authService.js';
 const BEARER = `Bearer ${DEV_TOKENS[0].token}`;
 
 // Authenticated POST helper: seeds a human event as the dev user.
-function postEvent(app, projectId, body) {
+async function postEvent(app, projectId, body) {
+  await request(app).post('/api/projects').set('Authorization', BEARER).send({ id: projectId, title: 'Test Project' });
   return request(app).post(`/api/provenance/${projectId}`).set('Authorization', BEARER).send(body);
 }
 
@@ -32,6 +33,16 @@ describe('provenance routes', () => {
     const res = await postEvent(app, 'p1', { component: 'brief' });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/action/);
+  });
+
+  it('POST 404s when the project has never been created', async () => {
+    const app = createApp({ db: createDb(':memory:') });
+    const res = await request(app)
+      .post('/api/provenance/never-created')
+      .set('Authorization', BEARER)
+      .send({ action: 'edit' });
+    expect(res.status).toBe(404);
+    expect(res.body.error).toMatch(/project/i);
   });
 
   it('POST records the authenticated user as a human actor, ignoring body-claimed identity', async () => {

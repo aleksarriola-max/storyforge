@@ -22,8 +22,8 @@ export function createApp({ db, signingService, userStore } = {}) {
 
   app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok' }));
   app.use('/api/projects', createProjectsRouter({ projectsService, requireAuth }));
-  app.use('/api/brief', createBriefRouter({ watsonxService, provenanceService, requireAuth }));
-  app.use('/api/provenance', createProvenanceRouter({ provenanceService, signingService: resolvedSigning, requireAuth }));
+  app.use('/api/brief', createBriefRouter({ watsonxService, provenanceService, projectsService, requireAuth }));
+  app.use('/api/provenance', createProvenanceRouter({ provenanceService, signingService: resolvedSigning, projectsService, requireAuth }));
 
   // Unmatched routes: JSON 404 instead of Express's default HTML page.
   app.use((req, res) => {
