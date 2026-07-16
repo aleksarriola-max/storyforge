@@ -41,6 +41,7 @@ describe('POST /api/brief/generate', () => {
       .set('Authorization', BEARER)
       .send({ projectId: 'never-created', roughIdea: 'idea' });
     expect(res.status).toBe(404);
+    expect(res.body.error).toMatch(/project/i);
   });
 
   it('generates a brief and logs an ai provenance event', async () => {
@@ -115,6 +116,19 @@ describe('brief router error mapping', () => {
     });
     const res = await request(app).post('/api/brief/generate').send({ projectId: 'p1' });
     expect(res.status).toBe(400);
+    expect(called).toBe(false);
+  });
+
+  it('returns 404 for an unknown project without calling the service', async () => {
+    let called = false;
+    const app = makeApp({
+      watsonxService: { generateBrief: async () => { called = true; return okBrief; } },
+      projectsService: { projectExists: () => false },
+    });
+    const res = await request(app)
+      .post('/api/brief/generate')
+      .send({ projectId: 'never-created', roughIdea: 'idea' });
+    expect(res.status).toBe(404);
     expect(called).toBe(false);
   });
 });
