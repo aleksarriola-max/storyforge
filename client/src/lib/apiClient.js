@@ -33,3 +33,14 @@ export async function getCertificate(projectId) {
   if (!res.ok) throw new Error(json.error || 'Failed to load certificate');
   return json;
 }
+
+export async function ensureProject({ id, title }) {
+  const res = await fetch(`${BASE}/projects`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${AUTH_TOKEN}` },
+    body: JSON.stringify({ id, title }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'Failed to ensure project');
+  return json;
+}

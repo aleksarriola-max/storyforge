@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { generateBrief, getProvenance, verifyProvenance, getCertificate } from './apiClient.js';
+import { generateBrief, getProvenance, verifyProvenance, getCertificate, ensureProject } from './apiClient.js';
 
 describe('apiClient', () => {
   beforeEach(() => {
@@ -60,5 +60,18 @@ describe('apiClient', () => {
     const [, options] = global.fetch.mock.calls[0];
     // getProvenance calls fetch(url) with no options object at all.
     expect(options).toBeUndefined();
+  });
+
+  it('ensureProject sends an authenticated POST with id and title', async () => {
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ project: { id: 'p1', title: 'T', createdAt: 'x' } }),
+    });
+    const result = await ensureProject({ id: 'p1', title: 'T' });
+    expect(result.project.id).toBe('p1');
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(url).toBe('/api/projects');
+    expect(options.headers.Authorization).toMatch(/^Bearer .+/);
+    expect(JSON.parse(options.body)).toEqual({ id: 'p1', title: 'T' });
   });
 });

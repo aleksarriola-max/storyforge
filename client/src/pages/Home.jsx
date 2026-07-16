@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { getProvenance } from '../lib/apiClient.js';
+import { getProvenance, ensureProject } from '../lib/apiClient.js';
 import { useProjectStore } from '../store/projectStore.js';
 import { useProvenanceStore } from '../store/provenanceStore.js';
 
@@ -8,10 +8,14 @@ export default function Home() {
   const { humanContributionPct, setProvenance } = useProvenanceStore();
 
   useEffect(() => {
+    // Bootstrap: guarantee the active project exists server-side before any
+    // write is attempted (e.g. from Brief Builder). Fire-and-forget, matching
+    // the swallowed-catch pattern already used for the provenance fetch below.
+    ensureProject({ id: activeProject.id, title: activeProject.title }).catch(() => {});
     getProvenance(activeProject.id)
       .then(({ events, humanContributionPct }) => setProvenance(events, humanContributionPct))
       .catch(() => {});
-  }, [activeProject.id, setProvenance]);
+  }, [activeProject.id, activeProject.title, setProvenance]);
 
   return (
     <div className="p-8">
