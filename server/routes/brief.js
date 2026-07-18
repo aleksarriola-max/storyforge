@@ -16,7 +16,7 @@ export function createBriefRouter({ watsonxService, provenanceService, projectsS
     }
 
     // Generation is a call to an external AI service. A failure here is an
-    // upstream problem, not a malformed client request — surface it as 502 so
+    // upstream problem, not a malformed client request -- surface it as 502 so
     // a future real watsonx timeout/auth error isn't misreported as the
     // caller's fault.
     let brief;
@@ -26,8 +26,6 @@ export function createBriefRouter({ watsonxService, provenanceService, projectsS
       return res.status(502).json({ error: `Brief generation failed: ${err.message}` });
     }
 
-    // The generation already happened; a provenance-write failure is an
-    // internal server fault (500), distinct from the upstream failure above.
     try {
       // Real weight for the contribution metric: the size of the content this
       // generation actually produced (excluding the _meta envelope), not a
@@ -49,7 +47,13 @@ export function createBriefRouter({ watsonxService, provenanceService, projectsS
       });
       res.status(200).json({ brief, event });
     } catch (err) {
-      res.status(500).json({ error: `Failed to log provenance: ${err.message}` });
+      // Generation already happened -- a real, paid-for watsonx.ai call in
+      // production. Discarding the brief because this secondary bookkeeping
+      // write failed would waste that cost and hand the user nothing for it.
+      // Return the brief anyway; surface the provenance failure as a field so
+      // the caller knows this generation's audit trail is incomplete, instead
+      // of silently pretending it succeeded.
+      res.status(200).json({ brief, event: null, provenanceError: `Failed to log provenance: ${err.message}` });
     }
   });
 

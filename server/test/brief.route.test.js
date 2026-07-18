@@ -100,13 +100,15 @@ describe('brief router error mapping', () => {
     expect(res.body.error).toMatch(/timed out/);
   });
 
-  it('returns 500 when provenance logging fails after a successful generation', async () => {
+  it('still returns the brief when provenance logging fails after a successful generation', async () => {
     const app = makeApp({
       provenanceService: { addEvent: () => { throw new Error('database is locked'); } },
     });
     const res = await request(app).post('/api/brief/generate').send({ projectId: 'p1', roughIdea: 'a real idea' });
-    expect(res.status).toBe(500);
-    expect(res.body.error).toMatch(/locked/);
+    expect(res.status).toBe(200);
+    expect(res.body.brief.title).toBe('t');
+    expect(res.body.event).toBeNull();
+    expect(res.body.provenanceError).toMatch(/locked/);
   });
 
   it('still returns 400 (not 502) for a missing roughIdea, without calling the service', async () => {
