@@ -22,3 +22,34 @@ describe('app-level error handling', () => {
     expect(res.body.error).toBeTruthy();
   });
 });
+
+describe('CORS headers', () => {
+  it('sends Access-Control-Allow-Origin: * by default (no ALLOWED_ORIGIN set)', async () => {
+    delete process.env.ALLOWED_ORIGIN;
+    const app = createApp({ db: createDb(':memory:') });
+    const res = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://example.com');
+    expect(res.headers['access-control-allow-origin']).toBe('*');
+  });
+
+  it('reflects a matching origin when ALLOWED_ORIGIN is set to that origin', async () => {
+    process.env.ALLOWED_ORIGIN = 'https://storyforge.example.com';
+    const app = createApp({ db: createDb(':memory:') });
+    const res = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://storyforge.example.com');
+    expect(res.headers['access-control-allow-origin']).toBe('https://storyforge.example.com');
+    delete process.env.ALLOWED_ORIGIN;
+  });
+
+  it('responds 204 to an OPTIONS preflight request', async () => {
+    delete process.env.ALLOWED_ORIGIN;
+    const app = createApp({ db: createDb(':memory:') });
+    const res = await request(app)
+      .options('/api/health')
+      .set('Origin', 'https://example.com');
+    expect(res.status).toBe(204);
+    expect(res.headers['access-control-allow-methods']).toMatch(/POST/);
+  });
+});

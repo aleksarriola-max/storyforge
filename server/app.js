@@ -20,6 +20,23 @@ export function createApp({ db, signingService, userStore } = {}) {
   const app = express();
   app.use(express.json());
 
+  // Minimal CORS: no new dependency for something this small. Reads an
+  // allowlist from ALLOWED_ORIGIN (comma-separated) so a real deployment can
+  // restrict it to the actual hosted client's origin; defaults to '*' so
+  // local dev and the existing test suite (which don't set this env var)
+  // are unaffected.
+  const allowedOrigins = (process.env.ALLOWED_ORIGIN || '*').split(',').map((o) => o.trim());
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (allowedOrigins.includes('*') || (origin && allowedOrigins.includes(origin))) {
+      res.setHeader('Access-Control-Allow-Origin', allowedOrigins.includes('*') ? '*' : origin);
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+  });
+
   app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok' }));
   app.use('/api/projects', createProjectsRouter({ projectsService, requireAuth }));
   app.use('/api/brief', createBriefRouter({ watsonxService, provenanceService, projectsService, requireAuth }));

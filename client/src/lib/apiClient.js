@@ -1,6 +1,11 @@
 import { AUTH_TOKEN } from './authToken.js';
 
-const BASE = '/api';
+// In local dev, Vite's dev-server proxy (see vite.config.js) rewrites this
+// relative path to the local server, so the default stays '/api'. In a
+// production build, the client and server are typically hosted on
+// different origins -- set VITE_API_BASE_URL at build time to the deployed
+// server's full URL (e.g. https://storyforge-api.onrender.com/api).
+const BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export async function generateBrief({ projectId, roughIdea, medium, client }) {
   const res = await fetch(`${BASE}/brief/generate`, {
