@@ -49,20 +49,33 @@ The result: instead of "I don't have documentation," the answer becomes
   cloning the repo without credentials, and so a live-API hiccup during a
   demo doesn't take down the whole app. Both paths return the identical data
   shape; nothing downstream knows or cares which one ran.
-- **IBM Bob is the core development tool for StoryForge going forward.**
-  Claude Code (Anthropic) built the initial vertical slice — architecture,
+- **IBM Bob built two feature cycles on top of the initial vertical slice.**
+  Claude Code (Anthropic) built that initial slice — architecture,
   implementation, and testing across five spec-driven cycles (hash-chained
   provenance ledger, Ed25519 signing + offline-verifiable certificates,
   authenticated writes, a real content-weighted contribution metric, and
   referential integrity between projects and their events), each with its
   own design doc, TDD implementation, and independent code review before
   merge — see `docs/superpowers/plans/` and `docs/superpowers/specs/` for
-  the full, unedited build history. From that point forward, every feature,
-  hardening pass, and piece of documentation work routes through IBM Bob.
-  The first Bob-driven cycle enforces referential integrity between projects
-  and their provenance events as a real database-level foreign-key
-  constraint (on top of the existing application-level check) — full brief
-  at `docs/superpowers/plans/2026-07-16-fk-constraint-hardening-for-ibm-bob.md`.
+  the full, unedited build history. From that point forward, every feature
+  and hardening pass routed through IBM Bob, working directly against this
+  repository:
+  - **DB-level referential integrity** (commit `865a59a`) — a real
+    `FOREIGN KEY (project_id) REFERENCES projects(id)` constraint with
+    `PRAGMA foreign_keys = ON`, on top of the existing application-level
+    check, closing a gap an earlier design doc had explicitly deferred.
+    Full brief at
+    `docs/superpowers/plans/2026-07-16-fk-constraint-hardening-for-ibm-bob.md`.
+  - **A standalone, browser-only certificate verifier** (commit `92c6761`) —
+    a new `/verify` page (`client/src/pages/VerifyCertificate.jsx`) that
+    checks a downloaded certificate's hash chain and Ed25519 signature
+    entirely via the browser's native Web Crypto API: zero network calls,
+    zero server trust required. This is what makes "verify it yourself" a
+    literal, checkable claim rather than a slogan — confirmed working
+    end-to-end against a certificate the server actually signed for a real
+    project, not synthetic test fixtures. Full brief at
+    `docs/superpowers/plans/2026-07-16-offline-certificate-verifier-for-ibm-bob.md`.
+
   We're naming the split plainly rather than overstating either tool's role.
 - **Node.js/Express + `node:sqlite`** (server), **React + Vite + Zustand**
   (client), **Vitest/Supertest** for testing. No database migration
@@ -107,7 +120,7 @@ verify itself (hash chain + signature), and download the signed certificate.
 computed from those events — not a hardcoded demo number.
 
 ```bash
-npm test   # 122 tests, server + client, all offline/deterministic
+npm test   # 132 tests, server + client, all offline/deterministic
 ```
 
 ## Project Structure
