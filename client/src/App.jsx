@@ -2,8 +2,9 @@ import { useState } from 'react';
 import Home from './pages/Home.jsx';
 import BriefBuilder from './pages/BriefBuilder.jsx';
 import ProvenanceLedger from './pages/ProvenanceLedger.jsx';
+import VerifyCertificate from './pages/VerifyCertificate.jsx';
 
-const PAGES = { home: Home, brief: BriefBuilder, provenance: ProvenanceLedger };
+const PAGES = { home: Home, brief: BriefBuilder, provenance: ProvenanceLedger, verify: VerifyCertificate };
 
 export default function App() {
   const [page, setPage] = useState('home');
