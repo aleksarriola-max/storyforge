@@ -1,14 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { createDb } from '../db/db.js';
 import { createProvenanceService } from '../services/provenanceService.js';
+import { createProjectsService } from '../services/projectsService.js';
 import { createSigningService, loadOrCreateKeyPair } from '../services/signingService.js';
 import { verifyCertificate } from '../services/verifyCertificate.js';
 
 // Build a real certificate the way buildCertificate (Task 4) will, but inline
 // here so this task doesn't depend on Task 4.
 function makeCertificate({ mutate } = {}) {
-  const service = createProvenanceService(createDb(':memory:'));
+  const db = createDb(':memory:');
+  const service = createProvenanceService(db);
+  const projects = createProjectsService(db);
   const signing = createSigningService(loadOrCreateKeyPair());
+  projects.ensureProject({ id: 'p' });
   service.addEvent({ projectId: 'p', actorType: 'human', action: 'a' });
   service.addEvent({ projectId: 'p', actorType: 'ai', action: 'b' });
   const events = service.getEvents('p');

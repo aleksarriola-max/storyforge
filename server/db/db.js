@@ -9,6 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export function createDb(path = ':memory:') {
   const db = new DatabaseSync(path);
+  db.exec('PRAGMA foreign_keys = ON');
   const schema = readFileSync(join(__dirname, 'schema.sql'), 'utf-8');
   db.exec(schema);
   return db;

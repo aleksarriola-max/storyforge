@@ -1,3 +1,9 @@
+CREATE TABLE IF NOT EXISTS projects (
+  id          TEXT PRIMARY KEY,
+  title       TEXT,
+  created_at  TEXT DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS provenance_events (
   seq         INTEGER PRIMARY KEY AUTOINCREMENT,
   id          TEXT UNIQUE NOT NULL,
@@ -9,11 +15,6 @@ CREATE TABLE IF NOT EXISTS provenance_events (
   component   TEXT,
   metadata    TEXT,
   prev_hash   TEXT,
-  entry_hash  TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS projects (
-  id          TEXT PRIMARY KEY,
-  title       TEXT,
-  created_at  TEXT DEFAULT (datetime('now'))
+  entry_hash  TEXT NOT NULL,
+  FOREIGN KEY (project_id) REFERENCES projects(id)
 );
