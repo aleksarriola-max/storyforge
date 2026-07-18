@@ -49,23 +49,21 @@ The result: instead of "I don't have documentation," the answer becomes
   cloning the repo without credentials, and so a live-API hiccup during a
   demo doesn't take down the whole app. Both paths return the identical data
   shape; nothing downstream knows or cares which one ran.
-- **IBM Bob** was tasked with a specific, self-contained hardening cycle:
-  enforcing referential integrity between projects and their provenance
-  events as a real database-level foreign-key constraint (on top of the
-  existing application-level check), plus migrating the affected unit tests.
-  The full brief — context, exact code, and a definition of done Bob can
-  verify against the test suite — is at
-  `docs/superpowers/plans/2026-07-16-fk-constraint-hardening-for-ibm-bob.md`.
-- **Claude Code** (Anthropic) was the primary development partner for the
-  core vertical slice: architecture, implementation, and testing across five
-  spec-driven cycles (hash-chained provenance ledger, Ed25519 signing +
-  offline-verifiable certificates, authenticated writes, a real
-  content-weighted contribution metric, and referential integrity between
-  projects and their events), each with its own design doc, TDD
-  implementation, and independent code review before merge. We're naming
-  this plainly rather than overstating IBM Bob's role — see
-  `docs/superpowers/plans/` and `docs/superpowers/specs/` for the full,
-  honest build history.
+- **IBM Bob is the core development tool for StoryForge going forward.**
+  Claude Code (Anthropic) built the initial vertical slice — architecture,
+  implementation, and testing across five spec-driven cycles (hash-chained
+  provenance ledger, Ed25519 signing + offline-verifiable certificates,
+  authenticated writes, a real content-weighted contribution metric, and
+  referential integrity between projects and their events), each with its
+  own design doc, TDD implementation, and independent code review before
+  merge — see `docs/superpowers/plans/` and `docs/superpowers/specs/` for
+  the full, unedited build history. From that point forward, every feature,
+  hardening pass, and piece of documentation work routes through IBM Bob.
+  The first Bob-driven cycle enforces referential integrity between projects
+  and their provenance events as a real database-level foreign-key
+  constraint (on top of the existing application-level check) — full brief
+  at `docs/superpowers/plans/2026-07-16-fk-constraint-hardening-for-ibm-bob.md`.
+  We're naming the split plainly rather than overstating either tool's role.
 - **Node.js/Express + `node:sqlite`** (server), **React + Vite + Zustand**
   (client), **Vitest/Supertest** for testing. No database migration
   framework, no ORM, no new runtime dependency beyond what Node ships with —
