@@ -39,16 +39,8 @@ contribution they didn't make.
 The result: instead of "I don't have documentation," the answer becomes
 *"here's a signed file — verify it yourself."*
 
-## IBM Bob & Tech Stack
+## How IBM Bob Was Used
 
-- **IBM watsonx.ai (Granite)** is the real AI engine, not a demo mock.
-  `server/services/watsonxService.js` calls the live watsonx.ai API
-  (IAM token exchange + Granite chat completion) when credentials are
-  configured, generating structured creative briefs from a rough idea. A
-  deterministic mock is kept as an explicit fallback — for CI, for anyone
-  cloning the repo without credentials, and so a live-API hiccup during a
-  demo doesn't take down the whole app. Both paths return the identical data
-  shape; nothing downstream knows or cares which one ran.
 - **IBM Bob built two feature cycles on top of the initial vertical slice.**
   Claude Code (Anthropic) built that initial slice — architecture,
   implementation, and testing across five spec-driven cycles (hash-chained
@@ -77,6 +69,17 @@ The result: instead of "I don't have documentation," the answer becomes
     `docs/superpowers/plans/2026-07-16-offline-certificate-verifier-for-ibm-bob.md`.
 
   We're naming the split plainly rather than overstating either tool's role.
+
+## Tech Stack
+
+- **IBM watsonx.ai (Granite)** is the real AI engine, not a demo mock.
+  `server/services/watsonxService.js` calls the live watsonx.ai API
+  (IAM token exchange + Granite chat completion) when credentials are
+  configured, generating structured creative briefs from a rough idea. A
+  deterministic mock is kept as an explicit fallback — for CI, for anyone
+  cloning the repo without credentials, and so a live-API hiccup during a
+  demo doesn't take down the whole app. Both paths return the identical data
+  shape; nothing downstream knows or cares which one ran.
 - **Node.js/Express + `node:sqlite`** (server), **React + Vite + Zustand**
   (client), **Vitest/Supertest** for testing. No database migration
   framework, no ORM, no new runtime dependency beyond what Node ships with —

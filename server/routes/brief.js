@@ -16,7 +16,7 @@ export function createBriefRouter({ watsonxService, provenanceService, projectsS
     }
 
     // Generation is a call to an external AI service. A failure here is an
-    // upstream problem, not a malformed client request -- surface it as 502 so
+    // upstream problem, not a malformed client request — surface it as 502 so
     // a future real watsonx timeout/auth error isn't misreported as the
     // caller's fault.
     let brief;
@@ -47,7 +47,7 @@ export function createBriefRouter({ watsonxService, provenanceService, projectsS
       });
       res.status(200).json({ brief, event });
     } catch (err) {
-      // Generation already happened -- a real, paid-for watsonx.ai call in
+      // Generation already happened — a real, paid-for watsonx.ai call in
       // production. Discarding the brief because this secondary bookkeeping
       // write failed would waste that cost and hand the user nothing for it.
       // Return the brief anyway; surface the provenance failure as a field so
