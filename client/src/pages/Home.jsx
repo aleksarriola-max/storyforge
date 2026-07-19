@@ -18,9 +18,25 @@ export default function Home() {
   }, [activeProject.id, activeProject.title, setProvenance]);
 
   return (
-    <div className="p-8">
-      <h1 className="text-xl font-bold">{activeProject.title}</h1>
-      <div data-testid="home-pct">{humanContributionPct}% Human Contribution</div>
+    <div className="p-8 max-w-2xl">
+      <h1 className="text-2xl font-bold text-gray-900 mb-1">{activeProject.title}</h1>
+      <p className="text-sm text-gray-500 mb-8">Active project</p>
+
+      <div className="bg-white border border-gray-200 rounded-lg p-6">
+        <div className="text-sm font-medium text-gray-500 mb-3">Human Contribution</div>
+        <div data-testid="home-pct" className="text-4xl font-bold text-indigo-700 mb-4">
+          {humanContributionPct}% Human Contribution
+        </div>
+        <div className="w-full bg-gray-100 rounded-full h-2">
+          <div
+            className="bg-indigo-600 h-2 rounded-full transition-all"
+            style={{ width: `${humanContributionPct}%` }}
+          />
+        </div>
+        <p className="text-xs text-gray-400 mt-3">
+          Computed from the content-weighted provenance ledger
+        </p>
+      </div>
     </div>
   );
 }
