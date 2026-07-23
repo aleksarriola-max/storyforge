@@ -3,6 +3,11 @@
 **An indie filmmaker who can't prove what they actually wrote can now hand a
 festival a tamper-proof record that does — built with IBM watsonx.ai.**
 
+**🔗 Live demo: [storyforge-client-smoky.vercel.app](https://storyforge-client-smoky.vercel.app)**
+(client on Vercel, API on Render — the free-tier server spins down after
+15 minutes of inactivity, so the first request may take ~30–50s to wake it
+up; everything after that is instant)
+
 ---
 
 ## The Problem
@@ -105,6 +110,10 @@ The result: instead of "I don't have documentation," the answer becomes
   detectable and signed so the record can't be forged after export.
 
 ## How to Run It
+
+The fastest path is the [live demo](https://storyforge-client-smoky.vercel.app)
+linked at the top of this README — no setup required. To run it locally
+instead:
 
 ```bash
 npm install
