@@ -23,7 +23,7 @@ export default function App() {
         {Object.keys(PAGES).map((key) => (
           <button
             key={key}
-            className={`block text-left w-full px-3 py-2 rounded text-sm font-medium transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900 ${
+            className={`block text-left w-full px-3 py-2 rounded text-sm font-medium capitalize transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900 ${
               page === key
                 ? 'bg-indigo-950 text-indigo-400 shadow-sm shadow-indigo-900/40'
                 : 'text-gray-400 hover:bg-gray-800 hover:text-gray-100 hover:translate-x-0.5'
