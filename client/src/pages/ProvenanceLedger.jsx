@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { getProvenance, verifyProvenance, getCertificate } from '../lib/apiClient.js';
+import { verifyCertificateInBrowser } from '../lib/certificateVerifier.js';
 import { useProjectStore } from '../store/projectStore.js';
 import { useProvenanceStore } from '../store/provenanceStore.js';
+import HashChainDiagram from '../components/HashChainDiagram.jsx';
 
 export default function ProvenanceLedger() {
   const activeProject = useProjectStore((s) => s.activeProject);
   const { events, humanContributionPct, setProvenance } = useProvenanceStore();
   const [error, setError] = useState(null);
   const [verification, setVerification] = useState(null);
+  const [simulatedTamper, setSimulatedTamper] = useState(null);
 
   useEffect(() => {
     getProvenance(activeProject.id)
@@ -34,6 +37,27 @@ export default function ProvenanceLedger() {
       setError(err.message);
     }
   }
+
+  async function handleSimulateTamper() {
+    const mutatedEvents = events.map((e, i) => (i === 0 ? { ...e, action: 'HACKED' } : e));
+    const result = await verifyCertificateInBrowser({
+      algorithm: 'ed25519',
+      events: mutatedEvents,
+      signature: verification?.signature,
+      publicKey: verification?.publicKey,
+    });
+    setSimulatedTamper(result);
+  }
+
+  function handleResetSimulation() {
+    setSimulatedTamper(null);
+  }
+
+  // The brokenAt to pass to the diagram: prefer the simulated result when active,
+  // otherwise fall through to the real verification result.
+  const diagramBrokenAt = simulatedTamper
+    ? simulatedTamper.brokenAt
+    : verification?.brokenAt ?? null;
 
   return (
     <div className="p-10 max-w-4xl mx-auto">
@@ -88,20 +112,66 @@ export default function ProvenanceLedger() {
 
       </div>
 
-      {/* Download + caveat */}
-      <div className="mb-6">
-        <button
-          className="text-sm font-semibold text-indigo-400 hover:text-indigo-300 hover:scale-[1.02] active:scale-[0.98] transition-all duration-150 underline"
-          onClick={handleDownloadCertificate}
+      {/* Simulated-tamper banner — visually distinct (amber, dashed), never mistaken for real state */}
+      {simulatedTamper && (
+        <div
+          data-testid="simulated-tamper-banner"
+          className="mb-6 rounded-xl border-2 border-dashed border-amber-600 bg-amber-950/40 p-5 shadow-xl shadow-amber-950/30"
         >
-          Download signed certificate
-        </button>
-        <p data-testid="signing-caveat" className="text-xs text-gray-600 mt-2 leading-relaxed">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-amber-400 mb-1">⚠ Simulated — local copy only</p>
+              <p className="text-sm font-semibold text-amber-300">
+                {simulatedTamper.valid
+                  ? '✓ Chain still valid (unexpected — signature should have failed)'
+                  : `✗ Chain broken at event ${simulatedTamper.brokenAt ?? '—'} · signature invalid`}
+              </p>
+              <p className="text-xs text-amber-600 mt-1">The real record on the server is completely unaffected.</p>
+            </div>
+            <button
+              onClick={handleResetSimulation}
+              className="shrink-0 text-xs font-semibold text-amber-400 border border-amber-700 rounded px-3 py-1.5 hover:bg-amber-900/40 transition-colors"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Download + simulate tamper + caveat */}
+      <div className="mb-6 flex flex-wrap items-start gap-x-6 gap-y-2">
+        <div>
+          <button
+            className="text-sm font-semibold text-indigo-400 hover:text-indigo-300 hover:scale-[1.02] active:scale-[0.98] transition-all duration-150 underline"
+            onClick={handleDownloadCertificate}
+          >
+            Download signed certificate
+          </button>
+        </div>
+        <div>
+          <button
+            data-testid="simulate-tamper-btn"
+            disabled={events.length === 0}
+            onClick={handleSimulateTamper}
+            className="text-sm font-semibold text-amber-400 hover:text-amber-300 border border-amber-800 rounded-lg px-4 py-1.5 hover:bg-amber-950/50 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150"
+          >
+            Simulate Tampering
+          </button>
+        </div>
+        <p data-testid="signing-caveat" className="w-full text-xs text-gray-600 leading-relaxed">
           The signature lets anyone re-verify a downloaded certificate offline using its embedded public
           key — obtained through a trusted channel. It does not attest the signer's identity, and does not
           protect against tampering by the signing server itself.
         </p>
       </div>
+
+      {/* Hash-chain diagram */}
+      {events.length > 0 && (
+        <div className="mb-4 bg-gray-900/60 border border-gray-800 rounded-xl px-4 overflow-hidden">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest pt-4 pb-1">Hash chain</p>
+          <HashChainDiagram events={events} brokenAt={diagramBrokenAt} />
+        </div>
+      )}
 
       {/* Event list */}
       <ul className="space-y-2">
