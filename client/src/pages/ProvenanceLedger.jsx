@@ -6,6 +6,8 @@ import { useProjectStore } from '../store/projectStore.js';
 import { useProvenanceStore } from '../store/provenanceStore.js';
 import HashChainDiagram from '../components/HashChainDiagram.jsx';
 import LogEventForm from '../components/LogEventForm.jsx';
+import Avatar from '../components/Avatar.jsx';
+import { IconCheck, IconX, IconWarning, IconLock } from '../components/Icons.jsx';
 
 export default function ProvenanceLedger() {
   const activeProject = useProjectStore((s) => s.activeProject);
@@ -107,15 +109,16 @@ export default function ProvenanceLedger() {
             <div className="flex-1">
               <div
                 role="status"
-                className={`font-bold text-base ${verification.valid ? 'text-green-600' : 'text-red-600'}`}
+                className={`font-bold text-base flex items-center gap-2 ${verification.valid ? 'text-green-600' : 'text-red-600'}`}
               >
+                {verification.valid ? <IconCheck className="shrink-0" /> : <IconX className="shrink-0" />}
                 {verification.valid
-                  ? `✓ Ledger verified (${verification.length} events)`
-                  : `✗ Tampering detected at event ${verification.brokenAt}`}
+                  ? `Ledger verified (${verification.length} events)`
+                  : `Tampering detected at event ${verification.brokenAt}`}
               </div>
               {verification.valid && verification.signatureValid && (
-                <span data-testid="signed-indicator" className="inline-block mt-2 text-xs font-semibold text-teal-300 bg-teal-950 border border-teal-700 rounded px-2 py-0.5">
-                  🔏 Signed
+                <span data-testid="signed-indicator" className="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-teal-300 bg-teal-950 border border-teal-700 rounded px-2 py-0.5">
+                  <IconLock className="shrink-0" /> Signed
                 </span>
               )}
             </div>
@@ -140,16 +143,23 @@ export default function ProvenanceLedger() {
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-amber-400 mb-1">⚠ Simulated — local copy only</p>
-              <p className="text-sm font-semibold text-amber-300">
+              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-amber-400 mb-1">
+                <IconWarning className="shrink-0" /> Simulated — local copy only
+              </p>
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-300">
+                {simulatedTamper.valid ? <IconCheck className="shrink-0" /> : <IconX className="shrink-0" />}
                 {simulatedTamper.valid
-                  ? '✓ Still verifies (this mutation alone wasn\'t enough to break it — try tampering a different way)'
-                  : `✗ Verification failed${simulatedTamper.brokenAt ? ` at event ${simulatedTamper.brokenAt}` : ''}`}
+                  ? 'Still verifies (this mutation alone wasn\'t enough to break it — try tampering a different way)'
+                  : `Verification failed${simulatedTamper.brokenAt ? ` at event ${simulatedTamper.brokenAt}` : ''}`}
               </p>
               <ul className="text-xs text-amber-500/80 mt-1.5 space-y-0.5">
-                <li>Chain integrity: {simulatedTamper.chainValid ? '✓ intact' : '✗ broken'}</li>
-                <li>
-                  Signature: {simulatedTamper.signatureValid ? '✓ still valid' : '✗ invalid'}
+                <li className="flex items-center gap-1.5">
+                  {simulatedTamper.chainValid ? <IconCheck className="shrink-0" /> : <IconX className="shrink-0" />}
+                  Chain integrity: {simulatedTamper.chainValid ? 'intact' : 'broken'}
+                </li>
+                <li className="flex items-center gap-1.5">
+                  {simulatedTamper.signatureValid ? <IconCheck className="shrink-0" /> : <IconX className="shrink-0" />}
+                  Signature: {simulatedTamper.signatureValid ? 'still valid' : 'invalid'}
                   {simulatedTamper.chainValid === false && simulatedTamper.signatureValid && (
                     <span className="text-amber-700"> — it only covers the last event's hash, not this one</span>
                   )}
@@ -246,6 +256,7 @@ export default function ProvenanceLedger() {
                 onClick={() => setExpandedId(isExpanded ? null : e.id)}
                 className="w-full flex items-center gap-3 text-left"
               >
+                <Avatar actorType={e.actorType} actorId={e.actorId} size={24} />
                 <strong className={`text-xs font-bold uppercase tracking-widest w-16 shrink-0 ${e.actorType === 'ai' ? 'text-indigo-400' : 'text-gray-400'}`}>
                   {e.actorType}
                 </strong>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { verifyCertificateInBrowser } from '../lib/certificateVerifier.js';
 import { formatTimestamp } from '../lib/format.js';
+import { IconCheck, IconX } from '../components/Icons.jsx';
 
 export default function VerifyCertificate() {
   const [result, setResult] = useState(null);
@@ -61,26 +62,27 @@ export default function VerifyCertificate() {
         <div className="mt-2" data-testid="verify-result">
           <div
             role="status"
-            className={`font-bold text-base p-5 rounded-xl border shadow-xl ${
+            className={`font-bold text-base p-5 rounded-xl border shadow-xl flex items-center gap-2.5 ${
               result.valid
                 ? 'text-green-600 bg-green-950 border-green-800 shadow-green-950/40'
                 : 'text-red-600 bg-red-950 border-red-800 shadow-red-950/40'
             }`}
           >
+            {result.valid ? <IconCheck className="text-xl shrink-0" /> : <IconX className="text-xl shrink-0" />}
             {result.valid
-              ? '✓ Certificate verified — chain intact and signature valid'
-              : `✗ Verification failed${result.brokenAt ? ` at event ${result.brokenAt}` : ''}`}
+              ? 'Certificate verified — chain intact and signature valid'
+              : `Verification failed${result.brokenAt ? ` at event ${result.brokenAt}` : ''}`}
           </div>
           <ul className="text-sm mt-4 space-y-2 text-gray-300">
             <li className="flex items-center gap-2">
               <span className={result.chainValid ? 'text-green-600' : 'text-red-600'}>
-                {result.chainValid ? '✓' : '✗'}
+                {result.chainValid ? <IconCheck /> : <IconX />}
               </span>
               <span>Chain integrity: {result.chainValid ? 'intact' : 'broken'}</span>
             </li>
             <li className="flex items-center gap-2">
               <span className={result.signatureValid ? 'text-green-600' : 'text-red-600'}>
-                {result.signatureValid ? '✓' : '✗'}
+                {result.signatureValid ? <IconCheck /> : <IconX />}
               </span>
               <span>Signature: {result.signatureValid ? 'valid' : 'invalid'}</span>
             </li>

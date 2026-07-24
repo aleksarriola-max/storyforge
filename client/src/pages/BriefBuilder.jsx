@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { generateBrief } from '../lib/apiClient.js';
 import { useProjectStore } from '../store/projectStore.js';
+import { IconWarning } from '../components/Icons.jsx';
 
 export default function BriefBuilder() {
   const [roughIdea, setRoughIdea] = useState('');
@@ -146,7 +147,9 @@ export default function BriefBuilder() {
               {typeof activeProject.brief._meta.temperature === 'number' && <span>Temp: {activeProject.brief._meta.temperature}</span>}
               {typeof activeProject.brief._meta.tokens === 'number' && <span>{activeProject.brief._meta.tokens} tokens</span>}
               {activeProject.brief._meta.mocked && (
-                <span className="text-amber-500">⚠ Mocked response — no live watsonx.ai credentials configured</span>
+                <span className="flex items-center gap-1.5 text-amber-500">
+                  <IconWarning className="shrink-0" /> Mocked response — no live watsonx.ai credentials configured
+                </span>
               )}
             </div>
           )}

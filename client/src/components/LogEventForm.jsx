@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { logProvenanceEvent } from '../lib/apiClient.js';
+import { IconCheck } from './Icons.jsx';
 
 export default function LogEventForm({ projectId, onLogged }) {
   const [action, setAction] = useState('');
@@ -72,7 +73,11 @@ export default function LogEventForm({ projectId, onLogged }) {
         >
           {submitting ? 'Logging…' : 'Log human event'}
         </button>
-        {success && <span data-testid="log-event-success" className="text-sm text-green-500">✓ Logged</span>}
+        {success && (
+          <span data-testid="log-event-success" className="flex items-center gap-1 text-sm text-green-500">
+            <IconCheck className="shrink-0" /> Logged
+          </span>
+        )}
       </div>
       {error && <p className="text-sm text-red-500">{error}</p>}
     </form>

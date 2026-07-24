@@ -1,10 +1,15 @@
+import { IconLogo } from '../components/Icons.jsx';
+
 export default function Landing({ onLaunch }) {
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col">
       {/* ── Hero ────────────────────────────────────────────────── */}
       <section className="flex-1 flex flex-col items-center justify-center px-6 py-24 text-center">
         {/* Wordmark */}
-        <div className="text-2xl font-extrabold text-indigo-400 tracking-tight mb-8">StoryForge</div>
+        <div className="flex items-center gap-2.5 text-2xl font-extrabold text-indigo-400 tracking-tight mb-8">
+          <IconLogo className="text-3xl shrink-0" />
+          StoryForge
+        </div>
 
         {/* Eyebrow */}
         <span className="inline-block mb-6 px-3 py-1 rounded-full border border-indigo-500 text-indigo-400 text-xs font-semibold tracking-widest uppercase">

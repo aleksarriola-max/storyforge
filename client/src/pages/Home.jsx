@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { getProvenance, ensureProject } from '../lib/apiClient.js';
 import { formatTimestamp } from '../lib/format.js';
+import { eventWeight } from '../lib/contribution.js';
 import { useProjectStore } from '../store/projectStore.js';
 import { useProvenanceStore } from '../store/provenanceStore.js';
-
-function eventWeight(event) {
-  const len = event.metadata?.contentLength;
-  return typeof len === 'number' && Number.isFinite(len) && len >= 0 ? len : 1;
-}
+import DonutChart from '../components/DonutChart.jsx';
+import TrendLine from '../components/TrendLine.jsx';
+import Avatar from '../components/Avatar.jsx';
 
 export default function Home() {
   const activeProject = useProjectStore((s) => s.activeProject);
@@ -46,17 +45,18 @@ export default function Home() {
         <div className="md:col-span-2 bg-gray-900 border border-gray-800 rounded-xl p-7 shadow-xl shadow-black/30 relative overflow-hidden">
           {/* Glow accent behind the number */}
           <div className="absolute -top-8 -left-8 w-48 h-48 rounded-full bg-indigo-600/10 blur-2xl pointer-events-none" />
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3">Human Contribution</p>
-          <div data-testid="home-pct" className="text-6xl font-extrabold text-indigo-400 mb-5 tracking-tight leading-none">
-            {humanContributionPct}% Human Contribution
+          <div className="flex items-center gap-6">
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3">Human Contribution</p>
+              <div data-testid="home-pct" className="text-6xl font-extrabold text-indigo-400 mb-5 tracking-tight leading-none">
+                {humanContributionPct}% Human Contribution
+              </div>
+              <p className="text-xs text-gray-500">Computed from the content-weighted provenance ledger</p>
+            </div>
+            <div className="shrink-0">
+              <DonutChart humanPct={humanContributionPct} />
+            </div>
           </div>
-          <div className="w-full bg-gray-800 rounded-full h-1.5">
-            <div
-              className="bg-indigo-500 h-1.5 rounded-full transition-all duration-500 shadow-sm shadow-indigo-500/50"
-              style={{ width: `${humanContributionPct}%` }}
-            />
-          </div>
-          <p className="text-xs text-gray-500 mt-3">Computed from the content-weighted provenance ledger</p>
         </div>
 
         {/* Supporting card — AI vs human split at a glance */}
@@ -105,9 +105,25 @@ export default function Home() {
               Each segment is one real event, sized by the same content-weighted
               metric behind the percentage above. Hover a segment for details.
             </p>
+
+            {/* Contributors — real avatars, one per event, in chronological order */}
+            <div className="flex items-center gap-2 mt-5 pt-5 border-t border-gray-800">
+              <span className="text-xs text-gray-500 uppercase tracking-wide mr-1">Contributors</span>
+              {events.map((e) => (
+                <Avatar key={e.id} actorType={e.actorType} actorId={e.actorId} size={26} />
+              ))}
+            </div>
           </div>
         );
       })()}
+
+      {/* Trend over time — cumulative human % across the real event sequence */}
+      {events.length > 1 && (
+        <div className="mt-6 bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl shadow-black/30">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-4">Human contribution over time</p>
+          <TrendLine events={events} width={800} height={100} />
+        </div>
+      )}
     </div>
   );
 }
