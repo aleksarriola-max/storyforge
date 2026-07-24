@@ -1,17 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import BriefBuilder from './BriefBuilder.jsx';
-import { generateBrief } from '../lib/apiClient.js';
+import { generateBrief, getProvenance } from '../lib/apiClient.js';
 import { useProjectStore } from '../store/projectStore.js';
 
 vi.mock('../lib/apiClient.js', () => ({
   generateBrief: vi.fn(),
+  getProvenance: vi.fn(),
 }));
 
 describe('BriefBuilder', () => {
   beforeEach(() => {
     useProjectStore.setState({ activeProject: { id: 'p1', title: 'Test', brief: null } });
     generateBrief.mockReset();
+    getProvenance.mockReset();
+    getProvenance.mockResolvedValue({ events: [], humanContributionPct: 0 });
   });
 
   it('generates a brief and displays the result', async () => {
@@ -107,5 +110,50 @@ describe('BriefBuilder', () => {
 
     await waitFor(() => expect(screen.getByTestId('brief-meta')).toBeInTheDocument());
     expect(screen.getByTestId('brief-meta')).toHaveTextContent(/mocked response/i);
+  });
+
+  it('shows real generation history from past AI brief events', async () => {
+    getProvenance.mockResolvedValue({
+      events: [
+        { id: 'e1', actorType: 'ai', component: 'brief', actorId: 'ibm/granite-4-h-small', metadata: { tokens: 300 }, timestamp: '2026-07-24T02:05:19.993Z' },
+        { id: 'e2', actorType: 'human', component: 'treatment', actorId: 'ana' },
+        { id: 'e3', actorType: 'ai', component: 'brief', actorId: 'ibm/granite-4-h-small', metadata: { tokens: 250 } },
+      ],
+      humanContributionPct: 20,
+    });
+
+    render(<BriefBuilder />);
+
+    await waitFor(() => expect(screen.getByTestId('brief-history')).toBeInTheDocument());
+    // Only the two ai/brief events, not the unrelated human/treatment event.
+    expect(screen.getAllByTestId('brief-history-item')).toHaveLength(2);
+    expect(screen.getByTestId('brief-history')).toHaveTextContent('300 tokens');
+  });
+
+  it('does not render the history panel when there are no past brief generations', async () => {
+    getProvenance.mockResolvedValue({ events: [], humanContributionPct: 0 });
+
+    render(<BriefBuilder />);
+
+    await waitFor(() => expect(getProvenance).toHaveBeenCalled());
+    expect(screen.queryByTestId('brief-history')).not.toBeInTheDocument();
+  });
+
+  it('refreshes the history after a new successful generation', async () => {
+    getProvenance
+      .mockResolvedValueOnce({ events: [], humanContributionPct: 0 })
+      .mockResolvedValueOnce({
+        events: [{ id: 'e1', actorType: 'ai', component: 'brief', actorId: 'ibm/granite-4-h-small', metadata: { tokens: 300 } }],
+        humanContributionPct: 0,
+      });
+    generateBrief.mockResolvedValue({ brief: { title: 'T', audience: 'A' }, event: { id: 'e1' } });
+
+    render(<BriefBuilder />);
+    await waitFor(() => expect(getProvenance).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByText('Generate with Granite'));
+
+    await waitFor(() => expect(getProvenance).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByTestId('brief-history')).toBeInTheDocument());
   });
 });

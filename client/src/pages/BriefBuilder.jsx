@@ -1,7 +1,9 @@
-import { useState } from 'react';
-import { generateBrief } from '../lib/apiClient.js';
+import { useEffect, useState } from 'react';
+import { generateBrief, getProvenance } from '../lib/apiClient.js';
+import { formatTimestamp } from '../lib/format.js';
 import { useProjectStore } from '../store/projectStore.js';
-import { IconWarning } from '../components/Icons.jsx';
+import { IconWarning, IconCheck } from '../components/Icons.jsx';
+import Avatar from '../components/Avatar.jsx';
 
 export default function BriefBuilder() {
   const [roughIdea, setRoughIdea] = useState('');
@@ -9,8 +11,24 @@ export default function BriefBuilder() {
   const [client, setClient] = useState('Meridian Outdoor Co.');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [history, setHistory] = useState([]);
   const activeProject = useProjectStore((s) => s.activeProject);
   const setBrief = useProjectStore((s) => s.setBrief);
+
+  function refreshHistory() {
+    getProvenance(activeProject.id)
+      .then(({ events }) => {
+        setHistory(events.filter((e) => e.actorType === 'ai' && e.component === 'brief'));
+      })
+      .catch(() => {});
+  }
+
+  // Real generation history -- past AI brief-generation events already
+  // logged to the ledger, not a fabricated list.
+  useEffect(() => {
+    refreshHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeProject.id]);
 
   async function handleGenerate() {
     setLoading(true);
@@ -18,6 +36,7 @@ export default function BriefBuilder() {
     try {
       const { brief } = await generateBrief({ projectId: activeProject.id, roughIdea, medium, client });
       setBrief(brief);
+      refreshHistory();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -113,8 +132,13 @@ export default function BriefBuilder() {
           {Array.isArray(activeProject.brief.deliverables) && activeProject.brief.deliverables.length > 0 && (
             <div className="mb-4">
               <span className="text-xs text-gray-500 uppercase tracking-wide block mb-2">Deliverables</span>
-              <ul className="text-sm text-gray-300 space-y-1 list-disc list-inside">
-                {activeProject.brief.deliverables.map((d, i) => <li key={i}>{d}</li>)}
+              <ul className="text-sm text-gray-300 space-y-1.5">
+                {activeProject.brief.deliverables.map((d, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <IconCheck className="text-indigo-400 mt-0.5 shrink-0" />
+                    {d}
+                  </li>
+                ))}
               </ul>
             </div>
           )}
@@ -135,8 +159,13 @@ export default function BriefBuilder() {
           {Array.isArray(activeProject.brief.risk_flags) && activeProject.brief.risk_flags.length > 0 && (
             <div className="mb-4 bg-amber-950/40 border border-amber-800 rounded-lg p-3" data-testid="brief-risk-flags">
               <span className="text-xs font-semibold text-amber-400 uppercase tracking-wide block mb-1">Risk flags</span>
-              <ul className="text-sm text-amber-300 space-y-1 list-disc list-inside">
-                {activeProject.brief.risk_flags.map((r, i) => <li key={i}>{r}</li>)}
+              <ul className="text-sm text-amber-300 space-y-1.5">
+                {activeProject.brief.risk_flags.map((r, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <IconWarning className="mt-0.5 shrink-0" />
+                    {r}
+                  </li>
+                ))}
               </ul>
             </div>
           )}
@@ -153,6 +182,27 @@ export default function BriefBuilder() {
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Real generation history -- past AI brief events already in the ledger */}
+      {history.length > 0 && (
+        <div className="mt-6 bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl shadow-black/30" data-testid="brief-history">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-4">Generation history</p>
+          <ul className="space-y-2">
+            {history.map((e) => (
+              <li key={e.id} data-testid="brief-history-item" className="flex items-center gap-3 text-sm">
+                <Avatar actorType="ai" actorId={e.actorId} size={26} />
+                <span className="text-gray-300">Generated with {e.actorId ?? 'IBM Granite'}</span>
+                {typeof e.metadata?.tokens === 'number' && (
+                  <span className="text-gray-600">· {e.metadata.tokens} tokens</span>
+                )}
+                {e.timestamp && (
+                  <span className="ml-auto text-xs text-gray-600">{formatTimestamp(e.timestamp)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>
