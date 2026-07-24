@@ -24,27 +24,27 @@ export default function VerifyCertificate() {
 
   return (
     <div className="p-8 max-w-2xl">
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">Verify a Provenance Certificate</h1>
-      <p className="text-sm text-gray-500 mb-6">
+      <h1 className="text-2xl font-bold tracking-tight text-gray-100 mb-1">Verify a Provenance Certificate</h1>
+      <p className="text-sm text-gray-400 mb-6">
         Upload a certificate downloaded from StoryForge's Provenance Ledger.
         Verification runs entirely in this browser tab — the file is never
         sent to any server.
       </p>
 
-      <div className="bg-white border border-gray-200 rounded-lg p-5 mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-3">Certificate file (.json)</label>
+      <div className="bg-gray-900 border border-gray-800 rounded-lg p-5 mb-4">
+        <label className="block text-sm font-medium text-gray-300 mb-3">Certificate file (.json)</label>
         <input
           type="file"
           accept="application/json"
           onChange={handleFile}
           data-testid="certificate-file-input"
-          className="text-sm text-gray-600"
+          className="text-sm text-gray-400"
         />
-        {fileName && <p className="text-xs text-gray-400 mt-2">Checked: {fileName}</p>}
+        {fileName && <p className="text-xs text-gray-500 mt-2">Checked: {fileName}</p>}
       </div>
 
       {error && (
-        <div role="alert" className="text-red-600 text-sm bg-red-50 border border-red-200 rounded-lg p-4">
+        <div role="alert" className="text-red-600 text-sm bg-red-950 border border-red-800 rounded-lg p-4">
           {error}
         </div>
       )}
@@ -55,19 +55,19 @@ export default function VerifyCertificate() {
             role="status"
             className={`font-bold text-base p-4 rounded-lg border ${
               result.valid
-                ? 'text-green-600 bg-green-50 border-green-200'
-                : 'text-red-600 bg-red-50 border-red-200'
+                ? 'text-green-600 bg-green-950 border-green-800'
+                : 'text-red-600 bg-red-950 border-red-800'
             }`}
           >
             {result.valid
               ? '✓ Certificate verified — chain intact and signature valid'
               : `✗ Verification failed${result.brokenAt ? ` at event ${result.brokenAt}` : ''}`}
           </div>
-          <ul className="text-sm mt-3 space-y-1 text-gray-700">
+          <ul className="text-sm mt-3 space-y-1 text-gray-300">
             <li>Chain integrity: {result.chainValid ? '✓ intact' : '✗ broken'}</li>
             <li>Signature: {result.signatureValid ? '✓ valid' : '✗ invalid'}</li>
           </ul>
-          <p className="text-xs text-gray-400 mt-4">
+          <p className="text-xs text-gray-500 mt-4">
             This confirms the certificate hasn't been altered since it was
             signed, and that the signature matches the public key embedded
             in the file itself. It does not verify who that public key

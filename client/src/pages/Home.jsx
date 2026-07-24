@@ -19,21 +19,21 @@ export default function Home() {
 
   return (
     <div className="p-8 max-w-2xl">
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">{activeProject.title}</h1>
-      <p className="text-sm text-gray-500 mb-8">Active project</p>
+      <h1 className="text-2xl font-bold tracking-tight text-gray-100 mb-1">{activeProject.title}</h1>
+      <p className="text-sm text-gray-400 mb-8">Active project</p>
 
-      <div className="bg-white border border-gray-200 rounded-lg p-6">
-        <div className="text-sm font-medium text-gray-500 mb-3">Human Contribution</div>
-        <div data-testid="home-pct" className="text-4xl font-bold text-indigo-700 mb-4">
+      <div className="bg-gray-900 border border-gray-800 rounded-lg p-6">
+        <div className="text-sm font-medium text-gray-400 mb-3">Human Contribution</div>
+        <div data-testid="home-pct" className="text-5xl font-extrabold text-indigo-400 mb-4 tracking-tight">
           {humanContributionPct}% Human Contribution
         </div>
-        <div className="w-full bg-gray-100 rounded-full h-2">
+        <div className="w-full bg-gray-800 rounded-full h-2">
           <div
             className="bg-indigo-600 h-2 rounded-full transition-all"
             style={{ width: `${humanContributionPct}%` }}
           />
         </div>
-        <p className="text-xs text-gray-400 mt-3">
+        <p className="text-xs text-gray-500 mt-3">
           Computed from the content-weighted provenance ledger
         </p>
       </div>

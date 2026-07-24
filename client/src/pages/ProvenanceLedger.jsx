@@ -37,14 +37,14 @@ export default function ProvenanceLedger() {
 
   return (
     <div className="p-8 max-w-2xl">
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">Provenance Ledger</h1>
-      <p className="text-sm text-gray-500 mb-6">Tamper-evident record of every AI and human contribution</p>
+      <h1 className="text-2xl font-bold tracking-tight text-gray-100 mb-1">Provenance Ledger</h1>
+      <p className="text-sm text-gray-400 mb-6">Tamper-evident record of every AI and human contribution</p>
 
       {error && <div role="alert" className="text-red-600 text-sm mb-4">{error}</div>}
 
       {verification && (
         <div className={`rounded-lg border p-4 mb-6 flex items-start gap-3 ${
-          verification.valid ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'
+          verification.valid ? 'bg-green-950 border-green-800' : 'bg-red-950 border-red-800'
         }`}>
           <div className="flex-1">
             <div
@@ -56,7 +56,7 @@ export default function ProvenanceLedger() {
                 : `✗ Tampering detected at event ${verification.brokenAt}`}
             </div>
             {verification.valid && verification.signatureValid && (
-              <span data-testid="signed-indicator" className="inline-block mt-1 text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded px-2 py-0.5">
+              <span data-testid="signed-indicator" className="inline-block mt-1 text-xs font-semibold text-teal-300 bg-teal-950 border border-teal-700 rounded px-2 py-0.5">
                 🔏 Signed
               </span>
             )}
@@ -64,19 +64,19 @@ export default function ProvenanceLedger() {
         </div>
       )}
 
-      <div data-testid="human-pct" className="bg-white border border-gray-200 rounded-lg p-4 mb-6 font-bold text-indigo-700">
+      <div data-testid="human-pct" className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-6 font-bold text-indigo-400">
         {humanContributionPct}% Human
       </div>
 
       <div className="flex items-center gap-4 mb-2">
         <button
-          className="text-sm font-medium text-indigo-600 hover:text-indigo-800 underline"
+          className="text-sm font-medium text-indigo-400 hover:text-indigo-300 underline"
           onClick={handleDownloadCertificate}
         >
           Download signed certificate
         </button>
       </div>
-      <p data-testid="signing-caveat" className="text-xs text-gray-400 mb-6">
+      <p data-testid="signing-caveat" className="text-xs text-gray-500 mb-6">
         The signature lets anyone re-verify a downloaded certificate offline using its embedded public
         key — obtained through a trusted channel. It does not attest the signer's identity, and does not
         protect against tampering by the signing server itself.
@@ -84,10 +84,10 @@ export default function ProvenanceLedger() {
 
       <ul className="space-y-2">
         {events.map((e) => (
-          <li key={e.id} data-testid="provenance-event" className="bg-white border border-gray-200 rounded px-4 py-3 text-sm">
-            <strong className={e.actorType === 'ai' ? 'text-indigo-600' : 'text-gray-700'}>{e.actorType}</strong>
-            <span className="text-gray-400 mx-2">—</span>
-            <span className="text-gray-700">{e.action} ({e.component})</span>
+          <li key={e.id} data-testid="provenance-event" className="bg-gray-900 border border-gray-800 rounded px-4 py-3 text-sm">
+            <strong className={e.actorType === 'ai' ? 'text-indigo-400' : 'text-gray-300'}>{e.actorType}</strong>
+            <span className="text-gray-600 mx-2">—</span>
+            <span className="text-gray-300">{e.action} ({e.component})</span>
           </li>
         ))}
       </ul>

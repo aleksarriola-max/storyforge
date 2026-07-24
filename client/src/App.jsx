@@ -17,16 +17,16 @@ export default function App() {
 
   const Page = PAGES[page];
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <nav className="w-52 bg-white border-r border-gray-200 p-5 flex flex-col gap-1">
-        <div className="text-base font-bold text-gray-900 mb-5 tracking-tight">StoryForge</div>
+    <div className="flex min-h-screen bg-gray-950">
+      <nav className="w-52 bg-gray-900 border-r border-gray-800 p-5 flex flex-col gap-1">
+        <div className="text-base font-extrabold text-indigo-400 mb-5 tracking-tight">StoryForge</div>
         {Object.keys(PAGES).map((key) => (
           <button
             key={key}
             className={`block text-left w-full px-3 py-2 rounded text-sm font-medium transition-colors ${
               page === key
-                ? 'bg-indigo-50 text-indigo-700'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                ? 'bg-indigo-950 text-indigo-400'
+                : 'text-gray-400 hover:bg-gray-800 hover:text-gray-100'
             }`}
             onClick={() => setPage(key)}
           >
