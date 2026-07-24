@@ -49,6 +49,26 @@ describe('VerifyCertificate', () => {
     expect(screen.getByRole('status').className).toContain('text-red-600');
   });
 
+  it('shows a summary of the uploaded certificate’s own fields', async () => {
+    verifyCertificateInBrowser.mockResolvedValue({
+      valid: true, chainValid: true, signatureValid: true, brokenAt: null,
+    });
+
+    render(<VerifyCertificate />);
+    const input = screen.getByTestId('certificate-file-input');
+    uploadFile(input, JSON.stringify({
+      algorithm: 'ed25519',
+      generatedAt: '2026-07-24T02:05:19.993Z',
+      chainHead: 'abcdef1234567890',
+      events: [{ id: 'e1' }, { id: 'e2' }],
+    }));
+
+    await waitFor(() => expect(screen.getByTestId('certificate-summary')).toBeInTheDocument());
+    expect(screen.getByTestId('certificate-summary')).toHaveTextContent('ed25519');
+    expect(screen.getByTestId('certificate-summary')).toHaveTextContent('abcdef12');
+    expect(screen.getByTestId('certificate-summary')).toHaveTextContent('2 event(s)');
+  });
+
   it('shows an error when the file is not valid JSON', async () => {
     render(<VerifyCertificate />);
     const input = screen.getByTestId('certificate-file-input');

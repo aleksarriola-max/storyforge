@@ -66,6 +66,18 @@ describe('Home', () => {
     await waitFor(() => expect(screen.getByTestId('home-pct')).toHaveTextContent('0% Human Contribution'));
   });
 
+  it('shows the real project created date from ensureProject', async () => {
+    getProvenance.mockResolvedValue({ events: [], humanContributionPct: 0 });
+    ensureProject.mockResolvedValue({
+      project: { id: 'meridian-2025-001', title: 'Meridian Brand Campaign', createdAt: '2026-07-24T02:05:19.993Z' },
+    });
+
+    render(<Home />);
+
+    await waitFor(() => expect(screen.getByTestId('project-created-at')).toBeInTheDocument());
+    expect(screen.getByTestId('project-created-at')).toHaveTextContent('Started');
+  });
+
   it('renders a contribution breakdown when events exist', async () => {
     useProvenanceStore.setState({
       events: [

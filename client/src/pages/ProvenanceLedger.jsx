@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getProvenance, verifyProvenance, getCertificate } from '../lib/apiClient.js';
 import { verifyCertificateInBrowser } from '../lib/certificateVerifier.js';
+import { formatTimestamp } from '../lib/format.js';
 import { useProjectStore } from '../store/projectStore.js';
 import { useProvenanceStore } from '../store/provenanceStore.js';
 import HashChainDiagram from '../components/HashChainDiagram.jsx';
+import LogEventForm from '../components/LogEventForm.jsx';
 
 export default function ProvenanceLedger() {
   const activeProject = useProjectStore((s) => s.activeProject);
@@ -11,8 +13,13 @@ export default function ProvenanceLedger() {
   const [error, setError] = useState(null);
   const [verification, setVerification] = useState(null);
   const [simulatedTamper, setSimulatedTamper] = useState(null);
+  const [expandedId, setExpandedId] = useState(null);
+  const [certificatePreview, setCertificatePreview] = useState(null);
 
-  useEffect(() => {
+  // Re-fetches real ledger state from the server. Used on mount, and again
+  // after logging a new event -- always the server's own computed values,
+  // never a client-side guess at the new percentage.
+  const refreshLedger = useCallback(() => {
     getProvenance(activeProject.id)
       .then(({ events, humanContributionPct }) => setProvenance(events, humanContributionPct))
       .catch((err) => setError(err.message));
@@ -22,6 +29,10 @@ export default function ProvenanceLedger() {
       .then(setVerification)
       .catch(() => {});
   }, [activeProject.id, setProvenance]);
+
+  useEffect(() => {
+    refreshLedger();
+  }, [refreshLedger]);
 
   async function handleDownloadCertificate() {
     try {
@@ -33,6 +44,15 @@ export default function ProvenanceLedger() {
       a.download = `storyforge-certificate-${activeProject.id}.json`;
       a.click();
       URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handlePreviewCertificate() {
+    try {
+      const cert = await getCertificate(activeProject.id);
+      setCertificatePreview(cert);
     } catch (err) {
       setError(err.message);
     }
@@ -147,6 +167,11 @@ export default function ProvenanceLedger() {
         </div>
       )}
 
+      {/* Log a real human contribution */}
+      <div className="mb-6">
+        <LogEventForm projectId={activeProject.id} onLogged={refreshLedger} />
+      </div>
+
       {/* Download + simulate tamper + caveat */}
       <div className="mb-6 flex flex-wrap items-start gap-x-6 gap-y-2">
         <div>
@@ -167,12 +192,32 @@ export default function ProvenanceLedger() {
             Simulate Tampering
           </button>
         </div>
+        <div>
+          <button
+            data-testid="preview-certificate-btn"
+            onClick={handlePreviewCertificate}
+            className="text-sm font-semibold text-gray-400 hover:text-gray-200 border border-gray-700 rounded-lg px-4 py-1.5 hover:bg-gray-800 hover:scale-[1.02] active:scale-[0.98] transition-all duration-150"
+          >
+            Preview certificate
+          </button>
+        </div>
         <p data-testid="signing-caveat" className="w-full text-xs text-gray-600 leading-relaxed">
           The signature lets anyone re-verify a downloaded certificate offline using its embedded public
           key — obtained through a trusted channel. It does not attest the signer's identity, and does not
           protect against tampering by the signing server itself.
         </p>
       </div>
+
+      {certificatePreview && (
+        <div data-testid="certificate-preview" className="mb-6 bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-xl shadow-black/30 text-xs text-gray-400 space-y-1">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2">Certificate preview</p>
+          {certificatePreview.generatedAt && <p>Generated: {formatTimestamp(certificatePreview.generatedAt)}</p>}
+          <p>Algorithm: {certificatePreview.algorithm}</p>
+          {certificatePreview.chainHead && <p>Chain head: {certificatePreview.chainHead.slice(0, 8)}…</p>}
+          {certificatePreview.disclaimer && <p className="text-gray-600 italic mt-2">{certificatePreview.disclaimer}</p>}
+          <p>{certificatePreview.events?.length ?? 0} event(s)</p>
+        </div>
+      )}
 
       {/* Hash-chain diagram */}
       {events.length > 0 && (
@@ -184,21 +229,44 @@ export default function ProvenanceLedger() {
 
       {/* Event list */}
       <ul className="space-y-2">
-        {events.map((e, i) => (
-          <li
-            key={e.id}
-            data-testid="provenance-event"
-            className={`rounded-xl px-5 py-3.5 text-sm flex items-center gap-3 border transition-all duration-100 hover:border-gray-700 ${
-              i % 2 === 0 ? 'bg-gray-900 border-gray-800' : 'bg-gray-900/60 border-gray-800/60'
-            }`}
-          >
-            <strong className={`text-xs font-bold uppercase tracking-widest w-16 shrink-0 ${e.actorType === 'ai' ? 'text-indigo-400' : 'text-gray-400'}`}>
-              {e.actorType}
-            </strong>
-            <span className="text-gray-600">—</span>
-            <span className="text-gray-300">{e.action} <span className="text-gray-600">({e.component})</span></span>
-          </li>
-        ))}
+        {events.map((e, i) => {
+          const isExpanded = expandedId === e.id;
+          const metadataEntries = Object.entries(e.metadata ?? {});
+          return (
+            <li
+              key={e.id}
+              data-testid="provenance-event"
+              className={`rounded-xl px-5 py-3.5 text-sm border transition-all duration-100 hover:border-gray-700 ${
+                i % 2 === 0 ? 'bg-gray-900 border-gray-800' : 'bg-gray-900/60 border-gray-800/60'
+              }`}
+            >
+              <button
+                type="button"
+                data-testid="event-detail-toggle"
+                onClick={() => setExpandedId(isExpanded ? null : e.id)}
+                className="w-full flex items-center gap-3 text-left"
+              >
+                <strong className={`text-xs font-bold uppercase tracking-widest w-16 shrink-0 ${e.actorType === 'ai' ? 'text-indigo-400' : 'text-gray-400'}`}>
+                  {e.actorType}
+                </strong>
+                <span className="text-gray-600">—</span>
+                <span className="text-gray-300">{e.action} <span className="text-gray-600">({e.component})</span></span>
+                <span className="ml-auto text-gray-600 text-xs">{isExpanded ? '▲' : '▼'}</span>
+              </button>
+              {isExpanded && (
+                <div data-testid="event-detail" className="mt-3 pt-3 border-t border-gray-800 text-xs text-gray-500 space-y-1">
+                  {e.timestamp && <p>Logged: {formatTimestamp(e.timestamp)}</p>}
+                  {e.actorId && <p>Actor: {e.actorId}</p>}
+                  {metadataEntries.length > 0 && (
+                    <p>
+                      {metadataEntries.map(([k, v]) => `${k}: ${v}`).join(' · ')}
+                    </p>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

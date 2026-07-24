@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import ProvenanceLedger from './ProvenanceLedger.jsx';
-import { getProvenance, verifyProvenance, getCertificate } from '../lib/apiClient.js';
+import { getProvenance, verifyProvenance, getCertificate, logProvenanceEvent } from '../lib/apiClient.js';
 import { verifyCertificateInBrowser } from '../lib/certificateVerifier.js';
 import { useProvenanceStore } from '../store/provenanceStore.js';
 
@@ -9,6 +9,7 @@ vi.mock('../lib/apiClient.js', () => ({
   getProvenance: vi.fn(),
   verifyProvenance: vi.fn(),
   getCertificate: vi.fn(),
+  logProvenanceEvent: vi.fn(),
 }));
 
 vi.mock('../lib/certificateVerifier.js', () => ({
@@ -21,6 +22,7 @@ describe('ProvenanceLedger', () => {
     verifyProvenance.mockReset();
     getCertificate.mockReset();
     verifyCertificateInBrowser.mockReset();
+    logProvenanceEvent.mockReset();
     useProvenanceStore.setState({ events: [], humanContributionPct: 0 });
     getProvenance.mockResolvedValue({ events: [], humanContributionPct: 0 });
   });
@@ -70,6 +72,47 @@ describe('ProvenanceLedger', () => {
     fireEvent.click(screen.getByText('Download signed certificate'));
 
     await waitFor(() => expect(getCertificate).toHaveBeenCalledWith('meridian-2025-001'));
+  });
+
+  it('expands an event to show real timestamp, actorId, and metadata', async () => {
+    getProvenance.mockResolvedValue({
+      events: [{
+        id: 'e1', actorType: 'human', action: 'edit', component: 'brief',
+        timestamp: '2026-07-24T02:05:19.993Z', actorId: 'ana',
+        metadata: { contentLength: 46 },
+      }],
+      humanContributionPct: 100,
+    });
+    verifyProvenance.mockResolvedValue({ valid: true, length: 1, brokenAt: null, signatureValid: true });
+
+    render(<ProvenanceLedger />);
+    await waitFor(() => expect(screen.getAllByTestId('provenance-event')).toHaveLength(1));
+
+    expect(screen.queryByTestId('event-detail')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('event-detail-toggle'));
+
+    expect(screen.getByTestId('event-detail')).toHaveTextContent('ana');
+    expect(screen.getByTestId('event-detail')).toHaveTextContent('contentLength: 46');
+  });
+
+  it('previews a certificate when the preview button is clicked', async () => {
+    verifyProvenance.mockResolvedValue({ valid: true, length: 1, brokenAt: null, signatureValid: true });
+    getCertificate.mockResolvedValue({
+      projectId: 'meridian-2025-001',
+      generatedAt: '2026-07-24T02:05:19.993Z',
+      algorithm: 'ed25519',
+      chainHead: 'abcdef1234567890',
+      disclaimer: 'Verifiable relative to the embedded public key only.',
+      events: [{ id: 'e1' }],
+    });
+
+    render(<ProvenanceLedger />);
+    fireEvent.click(screen.getByTestId('preview-certificate-btn'));
+
+    await waitFor(() => expect(screen.getByTestId('certificate-preview')).toBeInTheDocument());
+    expect(screen.getByTestId('certificate-preview')).toHaveTextContent('ed25519');
+    expect(screen.getByTestId('certificate-preview')).toHaveTextContent('abcdef12');
+    expect(screen.getByTestId('certificate-preview')).toHaveTextContent('1 event(s)');
   });
 
   it('simulate-tamper calls verifyCertificateInBrowser with the first event action mutated', async () => {
@@ -180,5 +223,43 @@ describe('ProvenanceLedger', () => {
     expect(screen.queryByTestId('simulated-tamper-banner')).toBeNull();
     // Real verification banner should still be present
     expect(screen.getByRole('status')).toHaveTextContent('Ledger verified');
+  });
+
+  it('logging a real human event re-fetches ledger state from the server', async () => {
+    getProvenance
+      .mockResolvedValueOnce({ events: [], humanContributionPct: 0 })
+      .mockResolvedValueOnce({
+        events: [{ id: 'e1', actorType: 'human', action: 'edit', component: 'brief' }],
+        humanContributionPct: 100,
+      });
+    verifyProvenance
+      .mockResolvedValueOnce({ valid: true, length: 0, brokenAt: null, signatureValid: true })
+      .mockResolvedValueOnce({ valid: true, length: 1, brokenAt: null, signatureValid: true });
+    logProvenanceEvent.mockResolvedValue({ event: { id: 'e1' } });
+
+    render(<ProvenanceLedger />);
+    await waitFor(() => expect(screen.getByTestId('human-pct')).toHaveTextContent('0% Human'));
+
+    fireEvent.change(screen.getByTestId('log-event-action'), { target: { value: 'edit' } });
+    fireEvent.click(screen.getByTestId('log-event-submit'));
+
+    await waitFor(() => expect(getProvenance).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByTestId('human-pct')).toHaveTextContent('100% Human'));
+    expect(screen.getAllByTestId('provenance-event')).toHaveLength(1);
+  });
+
+  it('the log-event form never introduces a second role="status" or role="alert" element', async () => {
+    verifyProvenance.mockResolvedValue({ valid: true, length: 0, brokenAt: null, signatureValid: true });
+    logProvenanceEvent.mockResolvedValue({ event: { id: 'e1' } });
+
+    render(<ProvenanceLedger />);
+    await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument());
+
+    fireEvent.change(screen.getByTestId('log-event-action'), { target: { value: 'edit' } });
+    fireEvent.click(screen.getByTestId('log-event-submit'));
+
+    await waitFor(() => expect(screen.getByTestId('log-event-success')).toBeInTheDocument());
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
   });
 });

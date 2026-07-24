@@ -49,3 +49,14 @@ export async function ensureProject({ id, title }) {
   if (!res.ok) throw new Error(json.error || 'Failed to ensure project');
   return json;
 }
+
+export async function logProvenanceEvent({ projectId, action, component, metadata, content }) {
+  const res = await fetch(`${BASE}/provenance/${projectId}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${AUTH_TOKEN}` },
+    body: JSON.stringify({ action, component, metadata, content }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'Failed to log event');
+  return json;
+}

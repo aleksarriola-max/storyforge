@@ -60,4 +60,52 @@ describe('BriefBuilder', () => {
     resolvePending({ brief: { title: 'T', audience: 'A' }, event: {} });
     await waitFor(() => expect(screen.getByText('Generate with Granite')).toBeInTheDocument());
   });
+
+  it('renders the full brief field set when the server returns it', async () => {
+    generateBrief.mockResolvedValue({
+      brief: {
+        title: 'Meridian — Creative Brief',
+        audience: 'Eco-conscious 25-35',
+        medium: 'Video / Film',
+        tone: 'Honest',
+        emotionalTarget: 'Trust',
+        constraints: ['No clichés'],
+        deliverables: ['Hero film', 'Supporting copy'],
+        originality_notes: 'Grounded in the rough idea',
+        risk_flags: ['Budget risk'],
+        _meta: { model: 'ibm/granite-4-h-small', temperature: 0.6, tokens: 423, mocked: false },
+      },
+      event: { id: 'e1' },
+    });
+
+    render(<BriefBuilder />);
+    fireEvent.click(screen.getByText('Generate with Granite'));
+
+    await waitFor(() => expect(screen.getByTestId('brief-output')).toBeInTheDocument());
+    expect(screen.getByText('Video / Film')).toBeInTheDocument();
+    expect(screen.getByText('Honest')).toBeInTheDocument();
+    expect(screen.getByText('Trust')).toBeInTheDocument();
+    expect(screen.getByText('Hero film')).toBeInTheDocument();
+    expect(screen.getByText('No clichés')).toBeInTheDocument();
+    expect(screen.getByText('Grounded in the rough idea')).toBeInTheDocument();
+    expect(screen.getByTestId('brief-risk-flags')).toHaveTextContent('Budget risk');
+    expect(screen.getByTestId('brief-meta')).toHaveTextContent('ibm/granite-4-h-small');
+    expect(screen.getByTestId('brief-meta')).toHaveTextContent('423 tokens');
+  });
+
+  it('shows an honest mocked-response caveat when _meta.mocked is true', async () => {
+    generateBrief.mockResolvedValue({
+      brief: {
+        title: 'T', audience: 'A',
+        _meta: { model: 'ibm/granite-13b-instruct-v2', temperature: 0.6, tokens: 200, mocked: true },
+      },
+      event: { id: 'e1' },
+    });
+
+    render(<BriefBuilder />);
+    fireEvent.click(screen.getByText('Generate with Granite'));
+
+    await waitFor(() => expect(screen.getByTestId('brief-meta')).toBeInTheDocument());
+    expect(screen.getByTestId('brief-meta')).toHaveTextContent(/mocked response/i);
+  });
 });

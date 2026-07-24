@@ -1,22 +1,26 @@
 import { useState } from 'react';
 import { verifyCertificateInBrowser } from '../lib/certificateVerifier.js';
+import { formatTimestamp } from '../lib/format.js';
 
 export default function VerifyCertificate() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [fileName, setFileName] = useState(null);
+  const [certificate, setCertificate] = useState(null);
 
   async function handleFile(e) {
     const file = e.target.files?.[0];
     if (!file) return;
     setError(null);
     setResult(null);
+    setCertificate(null);
     setFileName(file.name);
     try {
       const text = await file.text();
-      const certificate = JSON.parse(text);
-      const verification = await verifyCertificateInBrowser(certificate);
+      const parsedCertificate = JSON.parse(text);
+      const verification = await verifyCertificateInBrowser(parsedCertificate);
       setResult(verification);
+      setCertificate(parsedCertificate);
     } catch (err) {
       setError('Could not read or parse that file as a StoryForge certificate: ' + err.message);
     }
@@ -88,6 +92,15 @@ export default function VerifyCertificate() {
             belongs to — that requires obtaining the key through a channel
             you trust independently of this file.
           </p>
+
+          {certificate && (
+            <div data-testid="certificate-summary" className="mt-4 pt-4 border-t border-gray-800 text-xs text-gray-500 space-y-1">
+              {certificate.generatedAt && <p>Generated: {formatTimestamp(certificate.generatedAt)}</p>}
+              <p>Algorithm: {certificate.algorithm}</p>
+              {certificate.chainHead && <p>Chain head: {certificate.chainHead.slice(0, 8)}…</p>}
+              <p>{certificate.events?.length ?? 0} event(s)</p>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { getProvenance, ensureProject } from '../lib/apiClient.js';
+import { formatTimestamp } from '../lib/format.js';
 import { useProjectStore } from '../store/projectStore.js';
 import { useProvenanceStore } from '../store/provenanceStore.js';
 
@@ -11,12 +12,15 @@ function eventWeight(event) {
 export default function Home() {
   const activeProject = useProjectStore((s) => s.activeProject);
   const { events, humanContributionPct, setProvenance } = useProvenanceStore();
+  const [createdAt, setCreatedAt] = useState(null);
 
   useEffect(() => {
     // Bootstrap: guarantee the active project exists server-side before any
-    // write is attempted (e.g. from Brief Builder). Fire-and-forget, matching
-    // the swallowed-catch pattern already used for the provenance fetch below.
-    ensureProject({ id: activeProject.id, title: activeProject.title }).catch(() => {});
+    // write is attempted (e.g. from Brief Builder). Also surfaces the real
+    // createdAt from the server rather than discarding the response.
+    ensureProject({ id: activeProject.id, title: activeProject.title })
+      .then(({ project }) => setCreatedAt(project.createdAt))
+      .catch(() => {});
     getProvenance(activeProject.id)
       .then(({ events, humanContributionPct }) => setProvenance(events, humanContributionPct))
       .catch(() => {});
@@ -28,6 +32,11 @@ export default function Home() {
       <div className="mb-8">
         <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-2">Active project</p>
         <h1 className="text-3xl font-extrabold tracking-tight text-gray-100">{activeProject.title}</h1>
+        {createdAt && (
+          <p data-testid="project-created-at" className="text-xs text-gray-600 mt-2">
+            Started {formatTimestamp(createdAt)}
+          </p>
+        )}
       </div>
 
       {/* Dashboard grid */}
@@ -76,7 +85,7 @@ export default function Home() {
                   <div
                     key={e.id}
                     data-testid="contribution-segment"
-                    title={`${e.actorType} — ${e.action} (${e.component ?? 'n/a'})`}
+                    title={`${e.actorType} — ${e.action} (${e.component ?? 'n/a'})${e.timestamp ? ` · ${formatTimestamp(e.timestamp)}` : ''}`}
                     className={e.actorType === 'human' ? 'bg-indigo-500' : 'bg-gray-500'}
                     style={{ width: `${pct}%` }}
                   />

@@ -95,7 +95,61 @@ export default function BriefBuilder() {
         <div className="mt-6 bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl shadow-black/30" data-testid="brief-output">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3">Generated brief</p>
           <h2 className="text-lg font-bold text-gray-100 mb-2">{activeProject.brief.title}</h2>
-          <p className="text-sm text-gray-300 leading-relaxed">{activeProject.brief.audience}</p>
+          <p className="text-sm text-gray-300 leading-relaxed mb-4">{activeProject.brief.audience}</p>
+
+          <div className="grid grid-cols-2 gap-4 mb-4 text-sm">
+            {activeProject.brief.medium && (
+              <div><span className="text-xs text-gray-500 uppercase tracking-wide block mb-1">Medium</span>{activeProject.brief.medium}</div>
+            )}
+            {activeProject.brief.tone && (
+              <div><span className="text-xs text-gray-500 uppercase tracking-wide block mb-1">Tone</span>{activeProject.brief.tone}</div>
+            )}
+            {activeProject.brief.emotionalTarget && (
+              <div className="col-span-2"><span className="text-xs text-gray-500 uppercase tracking-wide block mb-1">Emotional target</span>{activeProject.brief.emotionalTarget}</div>
+            )}
+          </div>
+
+          {Array.isArray(activeProject.brief.deliverables) && activeProject.brief.deliverables.length > 0 && (
+            <div className="mb-4">
+              <span className="text-xs text-gray-500 uppercase tracking-wide block mb-2">Deliverables</span>
+              <ul className="text-sm text-gray-300 space-y-1 list-disc list-inside">
+                {activeProject.brief.deliverables.map((d, i) => <li key={i}>{d}</li>)}
+              </ul>
+            </div>
+          )}
+
+          {Array.isArray(activeProject.brief.constraints) && activeProject.brief.constraints.length > 0 && (
+            <div className="mb-4">
+              <span className="text-xs text-gray-500 uppercase tracking-wide block mb-2">Constraints</span>
+              <ul className="text-sm text-gray-300 space-y-1 list-disc list-inside">
+                {activeProject.brief.constraints.map((c, i) => <li key={i}>{c}</li>)}
+              </ul>
+            </div>
+          )}
+
+          {activeProject.brief.originality_notes && (
+            <p className="text-sm text-gray-400 italic mb-4">{activeProject.brief.originality_notes}</p>
+          )}
+
+          {Array.isArray(activeProject.brief.risk_flags) && activeProject.brief.risk_flags.length > 0 && (
+            <div className="mb-4 bg-amber-950/40 border border-amber-800 rounded-lg p-3" data-testid="brief-risk-flags">
+              <span className="text-xs font-semibold text-amber-400 uppercase tracking-wide block mb-1">Risk flags</span>
+              <ul className="text-sm text-amber-300 space-y-1 list-disc list-inside">
+                {activeProject.brief.risk_flags.map((r, i) => <li key={i}>{r}</li>)}
+              </ul>
+            </div>
+          )}
+
+          {activeProject.brief._meta && (
+            <div data-testid="brief-meta" className="pt-3 border-t border-gray-800 text-xs text-gray-500 flex flex-wrap gap-x-4 gap-y-1">
+              {activeProject.brief._meta.model && <span>Model: {activeProject.brief._meta.model}</span>}
+              {typeof activeProject.brief._meta.temperature === 'number' && <span>Temp: {activeProject.brief._meta.temperature}</span>}
+              {typeof activeProject.brief._meta.tokens === 'number' && <span>{activeProject.brief._meta.tokens} tokens</span>}
+              {activeProject.brief._meta.mocked && (
+                <span className="text-amber-500">⚠ Mocked response — no live watsonx.ai credentials configured</span>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>
