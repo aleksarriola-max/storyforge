@@ -18,24 +18,42 @@ export default function Home() {
   }, [activeProject.id, activeProject.title, setProvenance]);
 
   return (
-    <div className="p-8 max-w-2xl">
-      <h1 className="text-2xl font-bold tracking-tight text-gray-100 mb-1">{activeProject.title}</h1>
-      <p className="text-sm text-gray-400 mb-8">Active project</p>
+    <div className="p-10 max-w-4xl mx-auto">
+      {/* Page header */}
+      <div className="mb-8">
+        <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-2">Active project</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-gray-100">{activeProject.title}</h1>
+      </div>
 
-      <div className="bg-gray-900 border border-gray-800 rounded-lg p-6">
-        <div className="text-sm font-medium text-gray-400 mb-3">Human Contribution</div>
-        <div data-testid="home-pct" className="text-5xl font-extrabold text-indigo-400 mb-4 tracking-tight">
-          {humanContributionPct}% Human Contribution
+      {/* Dashboard grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+        {/* Featured stat card — spans 2 cols */}
+        <div className="md:col-span-2 bg-gray-900 border border-gray-800 rounded-xl p-7 shadow-xl shadow-black/30 relative overflow-hidden">
+          {/* Glow accent behind the number */}
+          <div className="absolute -top-8 -left-8 w-48 h-48 rounded-full bg-indigo-600/10 blur-2xl pointer-events-none" />
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-3">Human Contribution</p>
+          <div data-testid="home-pct" className="text-6xl font-extrabold text-indigo-400 mb-5 tracking-tight leading-none">
+            {humanContributionPct}% Human Contribution
+          </div>
+          <div className="w-full bg-gray-800 rounded-full h-1.5">
+            <div
+              className="bg-indigo-500 h-1.5 rounded-full transition-all duration-500 shadow-sm shadow-indigo-500/50"
+              style={{ width: `${humanContributionPct}%` }}
+            />
+          </div>
+          <p className="text-xs text-gray-500 mt-3">Computed from the content-weighted provenance ledger</p>
         </div>
-        <div className="w-full bg-gray-800 rounded-full h-2">
-          <div
-            className="bg-indigo-600 h-2 rounded-full transition-all"
-            style={{ width: `${humanContributionPct}%` }}
-          />
+
+        {/* Supporting card — AI vs human split at a glance */}
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl shadow-black/30 flex flex-col justify-between">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-4">AI Contribution</p>
+          <div className="text-5xl font-extrabold text-gray-300 tracking-tight leading-none mb-4">
+            {100 - humanContributionPct}%
+          </div>
+          <p className="text-xs text-gray-600">Remaining share attributed to AI-generated content</p>
         </div>
-        <p className="text-xs text-gray-500 mt-3">
-          Computed from the content-weighted provenance ledger
-        </p>
+
       </div>
     </div>
   );

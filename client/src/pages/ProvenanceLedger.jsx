@@ -36,58 +36,88 @@ export default function ProvenanceLedger() {
   }
 
   return (
-    <div className="p-8 max-w-2xl">
-      <h1 className="text-2xl font-bold tracking-tight text-gray-100 mb-1">Provenance Ledger</h1>
-      <p className="text-sm text-gray-400 mb-6">Tamper-evident record of every AI and human contribution</p>
+    <div className="p-10 max-w-4xl mx-auto">
+      {/* Page header */}
+      <div className="mb-8">
+        <p className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-2">Tamper-evident record</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-gray-100">Provenance Ledger</h1>
+        <p className="text-sm text-gray-400 mt-2">Every AI and human contribution, hash-chained and cryptographically signed</p>
+      </div>
 
-      {error && <div role="alert" className="text-red-600 text-sm mb-4">{error}</div>}
-
-      {verification && (
-        <div className={`rounded-lg border p-4 mb-6 flex items-start gap-3 ${
-          verification.valid ? 'bg-green-950 border-green-800' : 'bg-red-950 border-red-800'
-        }`}>
-          <div className="flex-1">
-            <div
-              role="status"
-              className={`font-bold text-sm ${verification.valid ? 'text-green-600' : 'text-red-600'}`}
-            >
-              {verification.valid
-                ? `✓ Ledger verified (${verification.length} events)`
-                : `✗ Tampering detected at event ${verification.brokenAt}`}
-            </div>
-            {verification.valid && verification.signatureValid && (
-              <span data-testid="signed-indicator" className="inline-block mt-1 text-xs font-semibold text-teal-300 bg-teal-950 border border-teal-700 rounded px-2 py-0.5">
-                🔏 Signed
-              </span>
-            )}
-          </div>
+      {error && (
+        <div role="alert" className="text-red-600 text-sm bg-red-950 border border-red-800 rounded-xl p-4 mb-6">
+          {error}
         </div>
       )}
 
-      <div data-testid="human-pct" className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-6 font-bold text-indigo-400">
-        {humanContributionPct}% Human
+      {/* Verification + stat row */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+
+        {/* Verification banner — spans 2 cols */}
+        {verification && (
+          <div className={`md:col-span-2 rounded-xl border p-5 shadow-xl flex items-start gap-3 ${
+            verification.valid
+              ? 'bg-green-950 border-green-800 shadow-green-950/40'
+              : 'bg-red-950 border-red-800 shadow-red-950/40'
+          }`}>
+            <div className="flex-1">
+              <div
+                role="status"
+                className={`font-bold text-base ${verification.valid ? 'text-green-600' : 'text-red-600'}`}
+              >
+                {verification.valid
+                  ? `✓ Ledger verified (${verification.length} events)`
+                  : `✗ Tampering detected at event ${verification.brokenAt}`}
+              </div>
+              {verification.valid && verification.signatureValid && (
+                <span data-testid="signed-indicator" className="inline-block mt-2 text-xs font-semibold text-teal-300 bg-teal-950 border border-teal-700 rounded px-2 py-0.5">
+                  🔏 Signed
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Human-pct compact card */}
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-5 shadow-xl shadow-black/30 flex flex-col justify-center">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2">Human</p>
+          <div data-testid="human-pct" className="font-extrabold text-indigo-400 text-2xl tracking-tight">
+            {humanContributionPct}% Human
+          </div>
+        </div>
+
       </div>
 
-      <div className="flex items-center gap-4 mb-2">
+      {/* Download + caveat */}
+      <div className="mb-6">
         <button
-          className="text-sm font-medium text-indigo-400 hover:text-indigo-300 underline"
+          className="text-sm font-semibold text-indigo-400 hover:text-indigo-300 hover:scale-[1.02] active:scale-[0.98] transition-all duration-150 underline"
           onClick={handleDownloadCertificate}
         >
           Download signed certificate
         </button>
+        <p data-testid="signing-caveat" className="text-xs text-gray-600 mt-2 leading-relaxed">
+          The signature lets anyone re-verify a downloaded certificate offline using its embedded public
+          key — obtained through a trusted channel. It does not attest the signer's identity, and does not
+          protect against tampering by the signing server itself.
+        </p>
       </div>
-      <p data-testid="signing-caveat" className="text-xs text-gray-500 mb-6">
-        The signature lets anyone re-verify a downloaded certificate offline using its embedded public
-        key — obtained through a trusted channel. It does not attest the signer's identity, and does not
-        protect against tampering by the signing server itself.
-      </p>
 
+      {/* Event list */}
       <ul className="space-y-2">
-        {events.map((e) => (
-          <li key={e.id} data-testid="provenance-event" className="bg-gray-900 border border-gray-800 rounded px-4 py-3 text-sm">
-            <strong className={e.actorType === 'ai' ? 'text-indigo-400' : 'text-gray-300'}>{e.actorType}</strong>
-            <span className="text-gray-600 mx-2">—</span>
-            <span className="text-gray-300">{e.action} ({e.component})</span>
+        {events.map((e, i) => (
+          <li
+            key={e.id}
+            data-testid="provenance-event"
+            className={`rounded-xl px-5 py-3.5 text-sm flex items-center gap-3 border transition-all duration-100 hover:border-gray-700 ${
+              i % 2 === 0 ? 'bg-gray-900 border-gray-800' : 'bg-gray-900/60 border-gray-800/60'
+            }`}
+          >
+            <strong className={`text-xs font-bold uppercase tracking-widest w-16 shrink-0 ${e.actorType === 'ai' ? 'text-indigo-400' : 'text-gray-400'}`}>
+              {e.actorType}
+            </strong>
+            <span className="text-gray-600">—</span>
+            <span className="text-gray-300">{e.action} <span className="text-gray-600">({e.component})</span></span>
           </li>
         ))}
       </ul>
