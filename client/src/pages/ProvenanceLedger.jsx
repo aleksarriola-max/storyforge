@@ -123,10 +123,19 @@ export default function ProvenanceLedger() {
               <p className="text-xs font-bold uppercase tracking-widest text-amber-400 mb-1">⚠ Simulated — local copy only</p>
               <p className="text-sm font-semibold text-amber-300">
                 {simulatedTamper.valid
-                  ? '✓ Chain still valid (unexpected — signature should have failed)'
-                  : `✗ Chain broken at event ${simulatedTamper.brokenAt ?? '—'} · signature invalid`}
+                  ? '✓ Still verifies (this mutation alone wasn\'t enough to break it — try tampering a different way)'
+                  : `✗ Verification failed${simulatedTamper.brokenAt ? ` at event ${simulatedTamper.brokenAt}` : ''}`}
               </p>
-              <p className="text-xs text-amber-600 mt-1">The real record on the server is completely unaffected.</p>
+              <ul className="text-xs text-amber-500/80 mt-1.5 space-y-0.5">
+                <li>Chain integrity: {simulatedTamper.chainValid ? '✓ intact' : '✗ broken'}</li>
+                <li>
+                  Signature: {simulatedTamper.signatureValid ? '✓ still valid' : '✗ invalid'}
+                  {simulatedTamper.chainValid === false && simulatedTamper.signatureValid && (
+                    <span className="text-amber-700"> — it only covers the last event's hash, not this one</span>
+                  )}
+                </li>
+              </ul>
+              <p className="text-xs text-amber-600 mt-1.5">The real record on the server is completely unaffected.</p>
             </div>
             <button
               onClick={handleResetSimulation}
