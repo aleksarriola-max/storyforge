@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Landing from './pages/Landing.jsx';
 import Home from './pages/Home.jsx';
 import BriefBuilder from './pages/BriefBuilder.jsx';
 import ProvenanceLedger from './pages/ProvenanceLedger.jsx';
@@ -7,9 +8,14 @@ import VerifyCertificate from './pages/VerifyCertificate.jsx';
 const PAGES = { home: Home, brief: BriefBuilder, provenance: ProvenanceLedger, verify: VerifyCertificate };
 
 export default function App() {
+  const [view, setView] = useState('landing');
   const [page, setPage] = useState('home');
-  const Page = PAGES[page];
 
+  if (view === 'landing') {
+    return <Landing onLaunch={() => setView('app')} />;
+  }
+
+  const Page = PAGES[page];
   return (
     <div className="flex min-h-screen bg-gray-50">
       <nav className="w-52 bg-white border-r border-gray-200 p-5 flex flex-col gap-1">
