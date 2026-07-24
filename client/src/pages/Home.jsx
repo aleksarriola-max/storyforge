@@ -3,9 +3,14 @@ import { getProvenance, ensureProject } from '../lib/apiClient.js';
 import { useProjectStore } from '../store/projectStore.js';
 import { useProvenanceStore } from '../store/provenanceStore.js';
 
+function eventWeight(event) {
+  const len = event.metadata?.contentLength;
+  return typeof len === 'number' && Number.isFinite(len) && len >= 0 ? len : 1;
+}
+
 export default function Home() {
   const activeProject = useProjectStore((s) => s.activeProject);
-  const { humanContributionPct, setProvenance } = useProvenanceStore();
+  const { events, humanContributionPct, setProvenance } = useProvenanceStore();
 
   useEffect(() => {
     // Bootstrap: guarantee the active project exists server-side before any
@@ -55,6 +60,45 @@ export default function Home() {
         </div>
 
       </div>
+
+      {/* Per-event contribution breakdown — only when real events exist */}
+      {events.length > 0 && (() => {
+        const totalWeight = events.reduce((sum, e) => sum + eventWeight(e), 0);
+        return (
+          <div className="mt-6 bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl shadow-black/30" data-testid="contribution-breakdown">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-4">Contribution breakdown</p>
+
+            <div className="flex w-full h-4 rounded-full overflow-hidden bg-gray-800">
+              {events.map((e) => {
+                const weight = eventWeight(e);
+                const pct = (weight / totalWeight) * 100;
+                return (
+                  <div
+                    key={e.id}
+                    data-testid="contribution-segment"
+                    title={`${e.actorType} — ${e.action} (${e.component ?? 'n/a'})`}
+                    className={e.actorType === 'human' ? 'bg-indigo-500' : 'bg-gray-500'}
+                    style={{ width: `${pct}%` }}
+                  />
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-5 mt-4">
+              <span className="flex items-center gap-2 text-xs text-gray-400">
+                <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> Human
+              </span>
+              <span className="flex items-center gap-2 text-xs text-gray-400">
+                <span className="w-2.5 h-2.5 rounded-full bg-gray-500" /> AI
+              </span>
+            </div>
+            <p className="text-xs text-gray-600 mt-3">
+              Each segment is one real event, sized by the same content-weighted
+              metric behind the percentage above. Hover a segment for details.
+            </p>
+          </div>
+        );
+      })()}
     </div>
   );
 }

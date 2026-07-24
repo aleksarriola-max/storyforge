@@ -65,4 +65,31 @@ describe('Home', () => {
     expect(screen.getByText('Meridian Brand Campaign')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('home-pct')).toHaveTextContent('0% Human Contribution'));
   });
+
+  it('renders a contribution breakdown when events exist', async () => {
+    useProvenanceStore.setState({
+      events: [
+        { id: 'e1', actorType: 'human', action: 'draft', component: 'treatment', metadata: { contentLength: 300 } },
+        { id: 'e2', actorType: 'ai', action: 'generate', component: 'brief', metadata: { contentLength: 700 } },
+      ],
+      humanContributionPct: 30,
+    });
+    // Effect resolves with empty events so it doesn't overwrite the populated
+    // store state set above before the synchronous first render.
+    getProvenance.mockResolvedValue({ events: [], humanContributionPct: 30 });
+
+    render(<Home />);
+
+    expect(screen.getByTestId('contribution-breakdown')).toBeInTheDocument();
+    expect(screen.getAllByTestId('contribution-segment')).toHaveLength(2);
+  });
+
+  it('does not render the breakdown section when events is empty', async () => {
+    useProvenanceStore.setState({ events: [], humanContributionPct: 0 });
+    getProvenance.mockResolvedValue({ events: [], humanContributionPct: 0 });
+
+    render(<Home />);
+
+    expect(screen.queryByTestId('contribution-breakdown')).not.toBeInTheDocument();
+  });
 });
