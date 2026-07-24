@@ -1,25 +1,41 @@
-# Task for IBM Bob: Bring the App Itself Up to the Landing Page's Visual Bar
+# Task for IBM Bob: Redesign the App to Match the Landing Page's Sophistication — Not Just Its Colors
 
 ## Context
 
 `client/src/pages/Landing.jsx` (already shipped — see
 `docs/superpowers/plans/2026-07-23-landing-page-for-ibm-bob.md`) established
-a real visual identity for StoryForge: dark background (`bg-gray-950`),
-bold oversized typography, indigo accent, confident spacing. It works — it's
-a genuine step up from the plain, default-looking app that existed before it.
+a real visual identity for StoryForge: dark background, bold oversized
+typography, indigo accent with glow effects, deliberate spacing. It reads
+as a confident, professional product page.
 
-The problem: clicking "Try the Live Demo" on that landing page drops the
-visitor straight into the **old light theme** — white backgrounds, small
-text, the nav sidebar from before the landing page existed. The transition
-reads as two different projects stitched together, not one confident
-product. This task closes that gap: bring the actual app (the nav shell and
-all four pages) up to the landing page's visual language, so "Try the Live
-Demo" feels like scrolling further into the same product, not landing
-somewhere else entirely.
+The problem: clicking "Try the Live Demo" drops the visitor into the old
+app design, and the gap isn't just "light vs. dark." Looking at real
+screenshots of the current app, there are several concrete, specific
+problems — this is not a vague "make it nicer" ask, fix each of these:
 
-**This is a visual-only task.** No data flow, no API calls, no test
-assertions on text content should change. Every existing behavior stays
-identical — only the look changes.
+1. **Every page is a narrow card stranded in the top-left corner of a huge
+   empty viewport.** On any reasonably wide screen, roughly 80% of the page
+   is blank space to the right of a `max-w-2xl` column. This is the single
+   most visible "unfinished" signal — a real product either centers its
+   content, uses the width deliberately (a dashboard grid, wider cards), or
+   commits to a narrow reading column that's actually centered, not left-
+   stuck against a sidebar with a void beside it.
+2. **Flat typography with no real hierarchy.** Headings, labels, and body
+   text are all close to the same visual weight. The landing page
+   distinguishes eyebrow text (small, uppercase, tracked, muted) from
+   massive bold headlines from body copy — the app has none of that
+   gradation.
+3. **No depth or texture.** The landing page uses subtle shadow-glows
+   (`shadow-lg shadow-indigo-900/40` on its primary button) and a solid
+   dark background; nothing in the app has any elevation, glow, or texture
+   cues at all — cards just sit flat with a thin border.
+4. **No micro-interactions beyond basic color hover states.** Buttons and
+   nav items change color on hover but don't feel alive — no lift, no
+   transition beyond color.
+
+Fix all four, not just the color palette. This is still a **visual-only
+task** — no data flow, API calls, or test-asserted text/attributes change,
+only how it looks and how the layout is composed.
 
 ## Files You'll Touch
 
@@ -31,24 +47,22 @@ identical — only the look changes.
 - Modify: `client/src/pages/ProvenanceLedger.jsx`
 - Modify: `client/src/pages/VerifyCertificate.jsx`
 - Do NOT touch: `client/src/pages/Landing.jsx` (already correct, don't
-  "improve" it further as part of this task), any test file, any file
-  under `client/src/lib/` or `client/src/store/`, any server file.
+  re-touch it as part of this task), any test file, any file under
+  `client/src/lib/` or `client/src/store/`, any server file, and do NOT add
+  any new npm dependency (no icon library, no animation library) — Tailwind
+  utilities and plain CSS transitions are enough for everything here.
 
 ## Do Not Break — read this before touching anything
 
-This is the same hard constraint list from the previous UI-polish cycle,
-still fully in force. Every one of these is asserted by a passing test.
-A dark background is not an excuse to loosen any of them:
+Every one of these is asserted by a passing test. Bigger visual ambition is
+not an excuse to loosen any of them:
 
 - `VerifyCertificate.jsx`'s result `<div role="status">` element's
   `className` must still **literally contain the substring** `text-green-600`
   (valid case) and `text-red-600` (invalid case) — `VerifyCertificate.test.jsx`
-  checks `.className.toContain(...)` directly. You can add more classes for
-  dark-background contrast/glow if needed, but these two exact class names
-  must remain present verbatim — don't swap them for `text-green-400` or
-  similar, even if it would look better against a dark background. (In
-  practice, plain `text-green-600` / `text-red-600` read fine on a dark
-  surface — no real design compromise here.)
+  checks `.className.toContain(...)` directly. Add more classes around
+  these for glow/background treatment if you want, but these two exact
+  class names must remain present verbatim.
 - Exact button/link text: `'Generate with Granite'`, `'Generating…'` (real
   ellipsis character), `'Download signed certificate'`. Restyle freely,
   don't reword.
@@ -58,134 +72,144 @@ A dark background is not an excuse to loosen any of them:
 - `role="status"` and `role="alert"` stay on the same elements they're on
   today.
 - `App.jsx`'s nav button text stays exactly `home`, `brief`, `provenance`,
-  `verify` (lowercase, matching the `PAGES` object's keys).
+  `verify` (lowercase, matching the `PAGES` object's keys) — you can add an
+  icon *alongside* the text, but the text itself must remain queryable
+  exactly as-is.
 - The literal text `"StoryForge"` must still appear somewhere in the app
   shell — `App.test.jsx` asserts on it.
 - Dynamic text like `{activeProject.title}` (renders as "Meridian Brand
   Campaign" in tests) must stay a live expression, not hardcoded text.
 
-## Step 1: Establish the dark app-shell visual language
+## Step 1: Fix the layout composition problem first — this matters more than color
 
-Match `Landing.jsx`'s palette exactly, don't invent a new one:
-- Page/body background: `bg-gray-950` (same as the landing page)
-- Card/surface background: `bg-gray-900` with `border-gray-800` (the dark
-  equivalent of the current `bg-white border-gray-200` cards)
-- Body text: `text-gray-100` / `text-gray-300` for secondary text (same as
-  landing's subhead treatment)
-- Accent: indigo, same shades already used in `Landing.jsx`
-  (`text-indigo-400`, `bg-indigo-600` for primary actions)
-- Headings: bold, same weight/tracking treatment as the landing page's
-  section heading ("Real output from the live deployment" — `text-2xl
-  font-bold tracking-tight`), not the smaller/lighter headings currently in
-  these pages
+Before touching any color, fix the empty-space problem. For each page,
+choose one of these deliberately (don't default to the current "narrow
+card, everything else blank" pattern):
 
-## Step 2: Update the app shell in `App.jsx`
+- **Centered, wider reading column**: increase from `max-w-2xl` to
+  something like `max-w-4xl`, and center it (`mx-auto`) instead of leaving
+  it flush against the nav with empty space only on the right. A centered
+  column with balanced margins reads as intentional; an off-center one
+  reads as unfinished.
+- **Or a real dashboard composition** (better fit for `Home.jsx`
+  especially): use the reclaimed width for a grid — e.g., the human-
+  contribution stat as one large featured card alongside smaller
+  supporting cards (event count, last activity), instead of a single small
+  card floating alone.
 
-Current nav/main block (inside the `view !== 'landing'` branch):
-```jsx
-<div className="flex min-h-screen bg-gray-50">
-  <nav className="w-52 bg-white border-r border-gray-200 p-5 flex flex-col gap-1">
-    <div className="text-base font-bold text-gray-900 mb-5 tracking-tight">StoryForge</div>
-    {Object.keys(PAGES).map((key) => (
-      <button
-        key={key}
-        className={`block text-left w-full px-3 py-2 rounded text-sm font-medium transition-colors ${
-          page === key
-            ? 'bg-indigo-50 text-indigo-700'
-            : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-        }`}
-        onClick={() => setPage(key)}
-      >
-        {key}
-      </button>
-    ))}
-  </nav>
-  <main className="flex-1 overflow-auto">
-    <Page />
-  </main>
-</div>
-```
+Pick per-page whichever fits best, but every page must use its available
+width deliberately — no page should end this task looking like a small
+card adrift in a mostly-empty viewport.
 
-Convert to the dark palette from Step 1 — dark page background, dark nav
-surface, indigo active-state highlight (keep the same active/inactive
-logic, just restyle the colors), `StoryForge` wordmark styled consistently
-with the landing page's wordmark (`text-indigo-400 font-extrabold`). Keep
-the exact same structure, state, and button behavior — this is a
-`className`-only change.
+## Step 2: Establish the dark visual language — color, depth, and texture together
 
-## Step 3: Update each page
+Match `Landing.jsx`'s palette, and extend its depth/texture treatment
+(don't stop at flat color swaps):
 
-For each of `Home.jsx`, `BriefBuilder.jsx`, `ProvenanceLedger.jsx`,
-`VerifyCertificate.jsx`: convert every `bg-white` card to `bg-gray-900
-border-gray-800`, every light heading/body text color to the dark-mode
-equivalents from Step 1, and give each page's main heading the bolder
-landing-page-style treatment. Specific things worth doing without touching
-any logic, test-asserted text, or the hard constraints above:
+- Page background: `bg-gray-950`. Consider a very subtle texture or
+  gradient rather than a flat fill — e.g. a faint radial gradient
+  (`bg-[radial-gradient(...)]` with a low-opacity indigo glow near the top)
+  echoing the landing page's mood, applied once at the app-shell level so
+  it doesn't need repeating per page.
+- Card/surface background: `bg-gray-900` with `border-gray-800`, plus a
+  subtle shadow for real elevation (e.g. `shadow-xl shadow-black/20`) —
+  cards should feel like they're sitting slightly above the background,
+  not just outlined.
+- Primary actions and key stats get the landing page's glow treatment:
+  `shadow-lg shadow-indigo-900/40` on primary buttons, an indigo glow or
+  highlight behind the headline stat on `Home.jsx`.
+- Body text: `text-gray-100` primary, `text-gray-400` secondary/muted —
+  and actually use the gradation. Labels above form fields, captions under
+  stats, and helper text (like the signing caveat) should visibly read as
+  a different, quieter tier than headings and primary content, the same
+  way the landing page's eyebrow badge is visibly quieter than its headline.
+- Headings: bold, tight tracking, genuinely larger than they are today —
+  match the weight of the landing page's "Real output from the live
+  deployment" section heading, not the current smaller page titles.
 
-- `Home.jsx`: the human-contribution stat card is the headline number of
-  the whole product — give it real visual weight against the dark
-  background (larger text, the indigo accent already used, keep the
-  progress bar but restyle its track/fill colors for dark mode).
-- `BriefBuilder.jsx`: dark card, dark input borders (e.g. `border-gray-700
-  bg-gray-800` for the textarea/inputs instead of `border-gray-300
-  bg-white`), keep every `<label>` from the previous polish pass.
-- `ProvenanceLedger.jsx`: the verified/tampered status banner currently
-  uses `bg-green-50 border-green-200` / `bg-red-50 border-red-200` (light
-  mode tints) — these need dark-mode equivalents (e.g. `bg-green-950
-  border-green-800` / `bg-red-950 border-red-800`) so the banner doesn't
-  look like a light rectangle awkwardly dropped onto a dark page. Same for
-  the signed-indicator teal badge and the event-list cards.
-- `VerifyCertificate.jsx`: same treatment for its result banner — dark
-  equivalents of `bg-green-50`/`bg-red-50` behind the (unchanged)
-  `text-green-600`/`text-red-600` text.
+## Step 3: Add real micro-interactions
 
-## Step 4: Verify after every file
+Every interactive element (buttons, nav items, the file-upload control)
+should have a transition beyond a flat color swap — a subtle
+`transition-all` with a slight `hover:scale-[1.01]` or a brightness/shadow
+change on hover, matching the kind of polish the landing page's button
+already has (`hover:bg-indigo-500` plus its glow shadow). Keep it subtle —
+this is a professional tool, not a marketing page; restraint matters here
+more than on the landing page itself.
+
+## Step 4: Update each page with all of the above together
+
+- `Home.jsx`: this is the flagship number of the whole product — give it a
+  genuinely featured treatment (large, glowing, possibly its own visually
+  distinct hero-like card), not a small stat buried in a narrow column.
+- `BriefBuilder.jsx`: dark inputs with real focus states (a visible indigo
+  ring or border glow on focus, not just a color change), labels using the
+  quieter text tier from Step 2.
+- `ProvenanceLedger.jsx`: the verified/tampered status banner needs a real
+  dark-mode treatment with some visual weight (not just `bg-green-950` flat
+  fill — consider a subtle colored glow/border treatment consistent with
+  Step 2's elevation language). Event-list cards should feel like a
+  cohesive list (consistent spacing, maybe subtle dividers or alternating
+  emphasis), not a bare `<ul>` of near-identical boxes.
+- `VerifyCertificate.jsx`: the result banner is the payoff moment of this
+  whole page — give it the same weight treatment as the Provenance
+  Ledger's status banner, keeping the required `text-green-600`/
+  `text-red-600` classes intact underneath whatever background/glow you add.
+
+## Step 5: Verify after every file
 
 Run `npx vitest run --root client` after each page you touch, not only at
-the end — a dark-mode restyle is exactly the kind of change that can
-accidentally catch a `data-testid` or a test-asserted class substring in a
-find-and-replace. Catch regressions one file at a time.
+the end — layout and class changes are exactly what can accidentally catch
+a `data-testid` or a test-asserted class substring in a broad edit. Catch
+regressions one file at a time.
 
-## Step 5: Full verification, including a real browser check
+## Step 6: Full verification, including a real browser check at real widths
 
-Run `npm test` from the repo root — must stay at 135/135 (or higher if you
-added anything), zero regressions, server suite completely unaffected
-(this task touches zero server files).
+Run `npm test` from the repo root — must stay at 135/135 (or higher), zero
+regressions, server suite untouched.
 
-Then start the dev servers (`npm run dev:server` and `npm run dev:client`)
-and actually look at the result: load the landing page, click "Try the Live
-Demo," and confirm the transition now feels continuous — same background
-tone, same typography weight, same accent color — not a jump into a
-different-looking product. Click through all four nav pages and confirm
-each one reads as part of the same dark theme. Describe in your final
-report what it actually looks like, not just that tests pass.
+Then start the dev servers and actually look at the result **at a
+realistic desktop width (1440px+)**, not just a narrow browser window —
+the empty-space problem this task exists to fix is only visible at real
+widths. Click through landing → "Try the Live Demo" → all four pages.
+Confirm: no page has a small card adrift in mostly-empty space, the
+typography hierarchy is visibly graded (not flat), cards have real
+elevation/glow, and interactive elements respond with more than a flat
+color change. Describe in your final report specifically what changed on
+each page — not just "added dark theme."
 
 ## Definition of Done
 
-- App shell (`App.jsx`'s non-landing branch) and all four pages use the
-  dark palette from Step 1, matching `Landing.jsx`'s visual language.
+- No page has the "narrow card stranded in empty space" layout — each page
+  uses its available width deliberately (wider centered column or a real
+  grid composition).
+- Typography hierarchy is visibly graded: eyebrow/label text, headings,
+  body, and captions all read as distinct tiers.
+- Cards have real elevation (shadow) and the primary action/key stat per
+  page has the landing page's glow treatment.
+- Interactive elements have a transition beyond flat color swap.
 - Every item in "Do Not Break" verified true — especially the exact
-  `text-green-600` / `text-red-600` substrings on `VerifyCertificate.jsx`'s
-  status element.
+  `text-green-600` / `text-red-600` substrings on `VerifyCertificate.jsx`.
 - `npx vitest run --root client` and `npm test` from the repo root are both
   100% green, same-or-higher test count.
-- You've actually clicked through the landing page → "Try the Live Demo" →
-  all four nav pages in a real browser and can describe that the transition
-  now feels visually continuous.
+- Your final report describes concrete per-page changes from an actual
+  wide-viewport browser check, not just "matched the dark theme."
 
 ## Commit
 
 ```
 git add client/src/App.jsx client/src/pages/Home.jsx client/src/pages/BriefBuilder.jsx client/src/pages/ProvenanceLedger.jsx client/src/pages/VerifyCertificate.jsx
-git commit -m "style(client): bring the app shell and all four pages to the landing page's dark theme
+git commit -m "style(client): redesign the app to match the landing page's sophistication, not just its colors
 
-The landing page (shipped separately) established a real visual identity --
-dark background, bold typography, indigo accent -- but clicking 'Try the
-Live Demo' dropped visitors into the old light theme, reading as two
-different products stitched together. Converts the nav shell and all four
-pages to the same dark palette, so the transition from pitch to product now
-feels continuous. Cosmetic only -- no data flow, API calls, or
-test-asserted text/attributes changed.
+The landing page established a confident visual identity; the app itself
+had a deeper problem than just being light-themed -- every page was a
+narrow card stranded in a mostly-empty viewport, flat typography with no
+hierarchy, and no depth/texture cues. Fixes the layout composition (wider
+centered columns or real grid layouts, no more empty-space pages), adds a
+graded typography hierarchy, real card elevation/glow matching the landing
+page's treatment, and subtle micro-interactions on every interactive
+element. Cosmetic only -- no data flow, API calls, or test-asserted
+text/attributes changed.
 
 Built with IBM Bob."
 ```
